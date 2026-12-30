@@ -1570,7 +1570,7 @@ function loadPlayerModel(){
   const NEWM = !_OLD;   /* الموديل الجديد من بليندر هو الافتراضي */
   try{ window.__NEWM=NEWM; }catch(e){}
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  ld.load('models/people/'+(NEWM?'player_body':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=27', function(gl){
+  ld.load('models/people/'+(NEWM?'player_body':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=30', function(gl){
     try{
       const o=gl.scene;
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.receiveShadow=false; } });
@@ -5118,8 +5118,8 @@ function paintAvatar(){
 function startGame(){
   document.getElementById('creator').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
-  document.getElementById('stick').classList.add('hidden');
-  if(typeof setControlMode==='function') setControlMode(false);
+  document.getElementById('stick').classList.remove('hidden');
+  if(typeof setControlMode==='function') setControlMode(true);
   S.started=true;
   player.position.set(S.x,0,S.z);
   tuk.position.set(S.x+1.5,0,S.z+0.6); tuk.rotation.y=0;
@@ -5146,7 +5146,7 @@ function applyInfMode(){
     let pref=null; try{ pref=localStorage.getItem('infPref'); }catch(e){}
     if(/[?&]inf=0/.test(q)) pref='0';
     else if(/[?&]inf=1/.test(q)) pref='1';
-    S.inf = (pref===null)? false : (pref==='1');   /* الافتراضي: فلوس حقيقية — الاقتصاد يتحس */
+    S.inf = (pref===null)? true : (pref==='1');
     if(S.inf) S.money=Math.max(S.money||0,999999);
     window.__INF=!!S.inf;
     const b=document.getElementById('infBtn');
