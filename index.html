@@ -1577,6 +1577,11 @@ function loadPlayerModel(){
       const o=gl.scene;
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.receiveShadow=false; } });
       let sk=null; o.traverse(function(x){ if(x.isSkinnedMesh&&!sk) sk=x; });
+      try{
+        const nA=(gl.animations||[]).length;
+        window.__PANIMS=nA;
+        if(!nA){ window.__NOANIM=true; toast('الملف قديم ومحتاج تحميل جديد — اعمل تحديث للصفحة','neg'); }
+      }catch(e){}
       /* خريطة عظام اللاعب نفسه (مش التوك توك) — محتاجينها لأنيميشن الأكل */
       o.traverse(function(x){ if(x.isBone){ const kk=String(x.name||'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase(); bones[kk]=x; bonesRest[kk]=x.rotation.clone(); pBones[kk]=x; pBonesRest[kk]=x.rotation.clone();
         const al=kk.replace(/^mixamorig/,''); if(al!==kk){ bones[al]=x; bonesRest[al]=x.rotation.clone(); pBones[al]=x; pBonesRest[al]=x.rotation.clone(); }
@@ -2080,6 +2085,38 @@ function fitHuman(o,target){
   } });
   return o;
 }
+const armRoots=[];
+function armDownSetup(root){
+  try{
+    const b={};
+    root.traverse(function(o){ if(o.isBone){ const k=String(o.name||'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase(); b[k]=o; } });
+    const L=b['leftarm']||b['mixamorigleftarm'], R=b['rightarm']||b['mixamorigrightarm'];
+    const FL=b['leftforearm']||b['mixamorigleftforearm'], FR=b['rightforearm']||b['mixamorigrightforearm'];
+    if(!L||!R||!FL||!FR) return null;
+    root.updateMatrixWorld(true);
+    const V=L.position.constructor, Q=L.quaternion.constructor, down=new V(0,-1,0);
+    function solve(bo,ch){
+      const bw=new V(), cw=new V(); bo.getWorldPosition(bw); ch.getWorldPosition(cw);
+      const dir=cw.clone().sub(bw).normalize();
+      if(!(dir.length()>0.001)) return null;
+      const qw=new Q(); bo.getWorldQuaternion(qw);
+      const tw=new Q().setFromUnitVectors(dir,down).multiply(qw);
+      const pw=new Q(); bo.parent.getWorldQuaternion(pw); pw.invert();
+      return pw.multiply(tw);
+    }
+    const ql=solve(L,FL), qr=solve(R,FR);
+    if(!ql||!qr) return null;
+    const set={l:L,r:R,ql:ql,qr:qr};
+    armDownApply(set);
+    return set;
+  }catch(e){ return null; }
+}
+function armDownApply(set){
+  try{ if(!set) return; set.l.quaternion.copy(set.ql); set.r.quaternion.copy(set.qr); }catch(e){}
+}
+function regArms(c){ try{ armRoots.push({r:c,s:null}); }catch(e){} }
+function tickArms(){ try{ for(var i=0;i<armRoots.length;i++){ var t=armRoots[i]; if(!t.s) t.s=armDownSetup(t.r); else armDownApply(t.s); } }catch(e){} }
+
 function loadNpcModels(){
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
   NPC_FILES.forEach(function(f,i){
@@ -2107,7 +2144,7 @@ function dressNpcs(){
         const idx=k++%Math.max(1,NPC_FILES.length);
         const proto=npcProtos[idx]; if(!proto||!proto.scene) return;
         if(entry.glb) return;
-        const c=skClone(proto.scene);
+        const c=skClone(proto.scene); regArms(c);
         try{ if(proto.fitS) c.scale.setScalar(proto.fitS); }catch(e){}
         if(!/npc_/.test(NPC_FILES[idx])){ try{ labanVary(c, idx*13+11); }catch(e){} }
         const walking=/^crowd/.test(String(entry.n&&entry.n.id||''));
@@ -2191,7 +2228,7 @@ function updateNpcs(dt){
     const proto=(typeof npcProtos!=='undefined'&&npcProtos.length)?npcProtos[0]:null;
     if(!proto||!proto.scene){ setTimeout(go,1500); return; }
     try{
-      const c=skClone(proto.scene);
+      const c=skClone(proto.scene); regArms(c);
       c.position.set(-14.9,0,30.7); c.rotation.y=Math.PI/2;
       if(typeof addShoes==='function') addShoes(c,0x123a8f,1.72);
       /* يونيفورم فرع لبن: قميص رمادي + بنطلون جينز + أبرون أزرق بلوجو B.LABAN + كاب أزرق */
@@ -2203,7 +2240,7 @@ function updateNpcs(dt){
           function tint(m){
             if(!m) return m;
             const nm=String(m.name||'');
-            if(/shirt/i.test(nm)){ const k=m.clone(); k.color=new THREE.Color(0x9aa3ad); return k; }
+            if(/shirt/i.test(nm)){ const k=m.clone(); k.color=new THREE.Color(0x1b4fa0); return k; }
             if(/pants|trouser/i.test(nm)){ const k=m.clone(); k.color=new THREE.Color(0x2b3f63); return k; }
             return m;
           }
@@ -2373,7 +2410,7 @@ function labanVary(grp, idx){
   function slotPos(i){ return {x:-16.9+1.4*i, z:DC}; }
   window.__cust=CUST;
   function spawn(proto,idx){
-    const grp=skClone(proto.scene); street.add(grp);
+    const grp=skClone(proto.scene); street.add(grp); regArms(grp);
     try{ labanVary(grp, idx*7+3); }catch(e){}
     const s=slotPos(idx);
     grp.position.set(-9.95,0,DC+(Math.random()-0.5)*0.7);
@@ -2952,7 +2989,7 @@ function labanCup(){
         o.material=Array.isArray(o.material)?mats.map(tint):tint(mats[0]);
         function tint(m){
           if(!m) return m; const nm=String(m.name||'');
-          if(/shirt/i.test(nm)){ const k=m.clone(); k.color=new THREE.Color(0x9aa3ad); return k; }
+          if(/shirt/i.test(nm)){ const k=m.clone(); k.color=new THREE.Color(0x1b4fa0); return k; }
           if(/pants|trouser/i.test(nm)){ const k=m.clone(); k.color=new THREE.Color(0x2b3f63); return k; }
           return m;
         }
@@ -2972,7 +3009,7 @@ function labanCup(){
   function make(proto,idx,x,z,ry,kind,route){
     /* موديل NPC ممكن يفشل تحميله (شبكة الموبايل) فيبقى undefined — ما نكسرش اللعبة */
     if(!proto||!proto.scene) return null;
-    const c=skClone(proto.scene);
+    const c=skClone(proto.scene); regArms(c);
     c.position.set(x,0,z); c.rotation.y=ry;
     if(typeof addShoes==='function') addShoes(c,0x123a8f,1.72);
     const H=dress(c);
@@ -3151,7 +3188,7 @@ window.LABAN_POSE_TICK=function(){
     if(ICEW.c) return;
     const list=(typeof npcProtos!=='undefined'?npcProtos:[]).filter(function(p){return p&&p.scene;});
     if(!list.length){ setTimeout(bootIce,1600); return; }
-    const w=skClone(list[0].scene);
+    const w=skClone(list[0].scene); regArms(w);
     w.position.set(ICE_X-0.95, Y0, ICE_Z); w.rotation.y=Math.PI/2;
     street.add(w);
     /* نفس يونيفورم لبن بتاع باقي العمال: تيشيرت + مريلة بالشعار + كاب */
@@ -3417,6 +3454,16 @@ function npcMesh(n){
 
 /* ---------- الحالة العامة ---------- */
 let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL0=null,pForeR0=null;
+/* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
+const BUILD='20261231a';
+(function(){
+  try{
+    const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
+    function stamp(u){ try{ if(typeof u!=='string') return u; if(/^data:|^blob:/i.test(u)) return u; return u+(u.indexOf('?')<0?'?':'&')+'b='+BUILD; }catch(e){ return u; } }
+    const fl=F.load; F.load=function(url){ return fl.apply(this,[stamp(url)].concat([].slice.call(arguments,1))); };
+    const il=I.load; I.load=function(url){ return il.apply(this,[stamp(url)].concat([].slice.call(arguments,1))); };
+  }catch(e){}
+})();
 let scene3D, yaw=0, tukSpeed=0, inTuk=false, keys={}, stick={on:false,dx:0,dy:0,id:null}, nearest=null, T=0, last=0, walkPhase=0, walkPhase2=0, moving=false;
 try{ window.__EXIT_TUK=function(){ inTuk=false; tukSpeed=0; try{ if(typeof playerModel!=='undefined'&&playerModel) playerModel.visible=true; }catch(e){} try{ resetPose(); rearmPlayerClips(); }catch(e){} }; }catch(e){}
 window.__CAMINFO=function(){ try{ return {p:[+player.position.x.toFixed(2),+player.position.y.toFixed(2),+player.position.z.toFixed(2)], c:[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)], inTuk:inTuk, pmv:!!(playerModel&&playerModel.visible), started:S.started, busy:S.busy, nkids:playerModel?playerModel.children.length:-1, ferr:window.__FERR||null, clip:window.__CLIPNOW||null}; }catch(e){ return {err:String(e)}; } };
@@ -4354,6 +4401,7 @@ function loopBody(ts){
   try{
     if(typeof npcMixers!=='undefined'){
       for(var _i=0;_i<npcMixers.length;_i++) npcMixers[_i].update(dt);
+      if(typeof tickArms==='function') tickArms();
       try{ if(typeof window.LABAN_POSE_TICK==='function') window.LABAN_POSE_TICK(); }catch(e){}
     }
   }catch(err){}
@@ -4413,6 +4461,7 @@ function loopBody(ts){
     ix+=btnSteer;
     const m=Math.hypot(ix,iy);
     moving=m>0.12;
+    if(window.__NOANIM) moving=false;
     /* مقدار الإدخال للجري: أنالوج من الجويستيك، وكيبورد = مشي إلا لو Shift مضغوط */
     (function(){
       let mm=m; if(mm>1) mm=1;
