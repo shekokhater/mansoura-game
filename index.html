@@ -1570,7 +1570,7 @@ function loadPlayerModel(){
   const NEWM = !_OLD;   /* الموديل الجديد من بليندر هو الافتراضي */
   try{ window.__NEWM=NEWM; }catch(e){}
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  ld.load('models/people/'+(NEWM?'player_body':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=30', function(gl){
+  ld.load('models/people/'+(NEWM?'player_body':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=31', function(gl){
     try{
       const o=gl.scene;
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.receiveShadow=false; } });
