@@ -3498,7 +3498,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231e';
+const BUILD='20261231f';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -5266,8 +5266,13 @@ function startGame(){
   camera.position.set(S.x,3,S.z-5.6);
   inTuk=false; tukSpeed=0; yaw=0;
   try{ player.position.set(S.x,0,S.z); player.rotation.set(0,0,0); player.scale.setScalar(1); player.visible=true;
-        player.updateMatrixWorld(true); var _bb=new THREE.Box3().setFromObject(player); var _hh=_bb.max.y-_bb.min.y;
-        if(_hh>0.5&&_hh<6){ player.scale.setScalar(1.95/_hh); } window.__PH=_hh.toFixed(2); }catch(e){}
+        player.updateMatrixWorld(true);
+        /* الطول من العظام مش من الـbounding box: الـbbox كان منفوخ واللاعب كان بيطلع 1.32م */
+        var _mn=1e9,_mx=-1e9,_v=new THREE.Vector3();
+        player.traverse(function(b){ if(!b.isBone) return; b.getWorldPosition(_v); if(_v.y<_mn)_mn=_v.y; if(_v.y>_mx)_mx=_v.y; });
+        var _hs=_mx-_mn;
+        if(_hs>0.5&&_hs<6){ player.scale.setScalar(1.95/_hs); }
+        window.__PH=_hs.toFixed(2); }catch(e){}
   try{ resetPose(); if(typeof playerSitPose==='function') playerSitPose(false); rearmPlayerClips(); }catch(e){}
   setObj('اجمع 100 ج لإيجار النهاردة');
   paintHud();
@@ -5318,6 +5323,12 @@ function boot(){
     document.getElementById('nameInput').value=S.name; paintAvatar();
   }
   document.getElementById('startBtn').addEventListener('click',startGame);
+  try{
+    var _bt=document.createElement('div');
+    _bt.textContent='build '+BUILD;
+    _bt.style.cssText='position:fixed;left:6px;bottom:4px;z-index:99999;font:11px/1.2 system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 2px #000';
+    document.body.appendChild(_bt);
+  }catch(e){}
   try{ setup(); }catch(err){ dbgErr(err); }
   const ready=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
   ready.then(function(){ try{ if(!renderer.domElement.parentNode) setup(); }catch(e){} }).catch(function(){});
