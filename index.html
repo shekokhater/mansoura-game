@@ -1570,7 +1570,9 @@ function loadPlayerModel(){
   const NEWM = !_OLD;   /* الموديل الجديد من بليندر هو الافتراضي */
   try{ window.__NEWM=NEWM; }catch(e){}
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  ld.load('models/people/'+(NEWM?'player_body':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=31', function(gl){
+  const _pmUrl='models/people/'+(NEWM?'player_body':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=31'+(window.__PLRETRY?('&r='+Date.now()):'');
+  try{ window.__PMURL=_pmUrl; }catch(e){}
+  ld.load(_pmUrl, function(gl){
     try{
       const o=gl.scene;
       o.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.receiveShadow=false; } });
@@ -1824,7 +1826,15 @@ function loadPlayerModel(){
         }
       }
     }catch(err){}
-  }, undefined, function(){});
+  }, undefined, function(err){
+    try{ window.__PLOADERR=String((err&&err.message)||err||'load-fail'); }catch(e){}
+    if(!window.__PLRETRY){
+      window.__PLRETRY=true;
+      setTimeout(function(){ try{ playerLoaded=false; loadPlayerModel(); }catch(e){} },1200);
+    } else {
+      try{ toast('الموديل مش بيحمّل — اعمل تحديث للصفحة','neg'); }catch(e){}
+    }
+  });
 }
 
 
