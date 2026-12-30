@@ -4875,20 +4875,8 @@ function bindJobs(){ const b=document.getElementById('jobsBtn'); if(b) b.onclick
 
 /* ===== وردية الكافيه: خدمة زباين حقيقية — كل طلب صح بيزود الأجر ===== */
 const MINI_ITEMS=[['قهوة',''],['شاي',''],['عصير مانجو',''],['مياه','']];
-/* كل شغلانة ليها طلباتها — مش نفس المنيو في كل مكان */
-const MINI_SETS={
-  '9box':[['قهوة',''],['شاي',''],['كابتشينو',''],['مياه','']],
-  'baron':[['قهوة تركي',''],['شاي',''],['نسكافيه',''],['مياه','']],
-  'vova':[['عصير مانجو',''],['عصير برتقان',''],['ليمون',''],['مياه','']],
-  'stereo':[['نظارة شمس',''],['نظارة نظر',''],['عدسة',''],['علبة','']],
-  'bunchy':[['دوا برد',''],['شاش',''],['فيتامين',''],['قطرة','']],
-  'costa':[['مياه',''],['بروتين',''],['مشروب طاقة',''],['سناك','']],
-  'sale':[['شاورما',''],['فراخ',''],['سلطة',''],['مياه','']],
-  'oliver':[['سمك مشوي',''],['جمبري',''],['رز',''],['شوربة','']]
-};
 function openShiftMini(p){
-  const items=MINI_SETS[p&&p.id]||MINI_ITEMS;
-  const total=(p&&p.id==='oliver')?9:7;
+  const total=7;
   let idx=0, served=0, missed=0, order=null, t0=Date.now();
   const ov=document.createElement('div');
   ov.style.cssText='position:absolute;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,4,8,.55);padding-bottom:calc(var(--safe-b) + 18px)';
@@ -4903,7 +4891,7 @@ function openShiftMini(p){
   function nextOrder(){
     if(idx>=total) return finish();
     idx++;
-    order=items[Math.floor(Math.random()*items.length)];
+    order=MINI_ITEMS[Math.floor(Math.random()*MINI_ITEMS.length)];
     ov.querySelector('#miniCount').textContent=idx+'/'+total;
     ov.querySelector('#miniOrder').textContent=order[0];
   }
@@ -4912,7 +4900,7 @@ function openShiftMini(p){
     else { missed++; ov.querySelector('#miniMiss').textContent='زعل '+missed; }
     nextOrder();
   }
-  items.forEach(function(it){
+  MINI_ITEMS.forEach(function(it){
     const b=document.createElement('button');
     b.className='choice'; b.style.margin='0'; b.style.padding='12px 8px';
     b.textContent=it[0];
@@ -4931,7 +4919,7 @@ function openShiftMini(p){
     openDialogue({who:p.name,role:'آخر الوردية',
       text:'خدمت '+ar(served)+' من '+ar(total)+mtxt+'. الأجر '+ar(pay)+' جنيه.',
       choices:[{t:'تمام',cls:'go',act:closeDialogue}]});
-    if(S.shifts===1&&!S.flags.firstShift){ S.flags.firstShift=true; setTimeout(function(){ try{ showStory('firstShift'); }catch(e){} },700); }
+    if(S.shifts===1&&!S.flags.firstShift){ S.flags.firstShift=true; }
   }
   nextOrder();
 }
@@ -5034,10 +5022,6 @@ const STORY={
   firstShift:{who:'عم صابر',role:'صاحب 9BOX',text:'شغل نضيف والله. خد فلوسك، وتعالي بكرة بدري. لو عايز تكمّل معايا، أنا مش هبخّلك.',
     choices:[{t:'هكمّل معاك',eff:{flag:'steady9box',obj:'كمّل شغل في 9BOX واجمع فلوس',rep:3},r:'تمام. اللي بيثبت في مكان، بيوصل.'},
              {t:'هجرب شغل تاني',eff:{flag:'explore',obj:'جرّب شغل في مكان تاني على المشاية'},r:'جرّب. بس متضيعش نفسك.'}]},
-  ch2:{who:'عم رجب',role:'صاحب الأوضة',text:'تلات أيام وانت بتدفع في ميعادك. مش وحش. بس أنا مش هقعد أستنى كل يوم — عايز أشوفك ثابت خمس أيام على التوالي، وبعدها نبص في حاجة تانية. لو غبت يوم، الحساب يبدأ من الأول.',
-    choices:[{t:'خمس أيام وأنا مش متأخر',cls:'go',eff:{obj:'عدّي 5 أيام من غير تأخير في الإيجار'},r:'اتفقنا. الأوضة لسه ليك، بس الساعة بتمشي.'}]},
-  ch2win:{who:'عم رجب',role:'صاحب الأوضة',text:'خمس أيام. ما اتأخرتش ولا مرة. أنا راجل بكلمتي — الأوضة دي بقت أوضة تانية. الباب اللي ورا فاضي، وفيه سرير أحسن وسخانة. الإيجار هيزيد 25 بس، بس انت مبقتش زي أول يوم.',
-    choices:[{t:'أنا جاهز',cls:'go',eff:{rep:3,obj:'كمّل شغل وثبّت نفسك في المشاية'},r:'خد نفسك. المشاية عايزة راجل بيقف على رجله.'}]},
   night1:{who:'نفسك',role:'آخر اليوم',text:'رجعت البيت وأنت مش قادر تشيل رجلك. عدّيت الفلوس مرتين. مش كتير، بس دي أول مرة تجيبهم بإيدك.',
     choices:[{t:'بكرة هصحى بدري وأشتغل',eff:{flag:'earlyBird',obj:'اصحى بدري واشتغل وردية'},r:''}]}
 };
@@ -5081,22 +5065,15 @@ function sleep(atHome){
     (paid?'اتدفع. باقي معاك '+ar(S.money)+' ج.':'لسه متأخر. صاحب الأوضة زعل.');
   S.today={earn:0,spend:0};
   if(!paid) S.flags.debtDue=true;
-  if(paid){ S.flags.streak=(S.flags.streak||0)+1; S.flags.paidDays=(S.flags.paidDays||0)+1; } else { S.flags.streak=0; }
-  S.obj='اجمع '+ar(rentFor(S.day))+' ج لإيجار النهاردة'+(S.flags.ch2?' · عدّيت '+ar(S.flags.streak||0)+'/5 أيام من غير تأخير':'');
+  S.obj='اجمع '+ar(rentFor(S.day))+' ج لإيجار النهاردة';
   paintHud(); save();
   const showNight=(S.day===2&&!S.flags.night1);
   if(showNight) S.flags.night1=true;
-  const showCh2=((S.flags.paidDays||0)>=2&&!S.flags.ch2);
-  if(showCh2) S.flags.ch2=true;
-  const showWin=(S.flags.ch2&&(S.flags.streak||0)>=5&&!S.flags.ch2done);
-  if(showWin) S.flags.ch2done=true;
   toast('يوم جديد · '+ar(S.day),'pos');
   setTimeout(function(){
     openDialogue({who:'آخر اليوم',role:'يوم '+ar(S.day-1),text:sum,
       choices:[{t:'بكرة أحسن',cls:'go',act:function(){ closeDialogue();
-        if(showWin) setTimeout(function(){ showStory('ch2win',function(){ maybeIncident(); }); },260);
-        else if(showCh2) setTimeout(function(){ showStory('ch2',function(){ maybeIncident(); }); },260);
-        else if(showNight) setTimeout(function(){ showStory('night1',function(){ maybeIncident(); }); },260);
+        if(showNight) setTimeout(function(){ showStory('night1',function(){ maybeIncident(); }); },260);
         else setTimeout(function(){ maybeIncident(); },500); }}]});
   },420);
 }
