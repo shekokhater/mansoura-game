@@ -2069,7 +2069,7 @@ const SHOE_TINTS=[0xf0f0f0,0x141414,0x6b4a2f,0x3a3a3a,0x8b1e1e,0x1c2a52,0xd8d8d8
 
 /* ---------- ناس الشارع بموديلات حقيقية ---------- */
 const NPC_FILES=[];
-const NPC_H=[1.78,1.70,1.84,1.62,1.75];
+const NPC_H=[1.72,1.66,1.78,1.60,1.70];
 for(let _ni=1;_ni<=5;_ni++) NPC_FILES.push('models/people/npc_'+_ni+'.glb');
 const npcProtos=[], npcMixers=[];
 function fitHuman(o,target){
@@ -2113,16 +2113,41 @@ function armDownSetup(root){
     }
     const ql=solve(L,FL), qr=solve(R,FR);
     if(!ql||!qr) return null;
-    const set={l:L,r:R,ql:ql,qr:qr};
-    armDownApply(set);
+    const set={l:L,r:R,ql:ql,qr:qr,
+      upl:b['leftupleg']||null, upr:b['rightupleg']||null,
+      knl:b['leftleg']||null, knr:b['rightleg']||null,
+      hips:b['hips']||null, phase:0, amp:0};
+    if(set.upl)set.upl0=set.upl.quaternion.clone(); if(set.upr)set.upr0=set.upr.quaternion.clone();
+    if(set.knl)set.knl0=set.knl.quaternion.clone(); if(set.knr)set.knr0=set.knr.quaternion.clone();
+    if(set.hips)set.hipsY=set.hips.position.y;
+    armDownApply(set,false,0,0);
     return set;
   }catch(e){ return null; }
 }
-function armDownApply(set){
-  try{ if(!set) return; set.l.quaternion.copy(set.ql); set.r.quaternion.copy(set.qr); }catch(e){}
+function armDownApply(set,mv,spd,dt){
+  try{
+    if(!set) return;
+    dt=dt||0.016;
+    const tgt=mv?Math.min(1,(spd||1.2)/1.6):0;
+    set.amp+=(tgt-set.amp)*Math.min(1,dt*8);
+    if(set.amp<0.02) set.amp=0;
+    if(set.amp>0) set.phase+=dt*(2.6+2.6*(spd||1.2));
+    const aN=set.amp, sN=Math.sin(set.phase);
+    const q=new THREE.Quaternion(), ax=new THREE.Vector3(1,0,0);
+    if(set.upl&&set.upl0) set.upl.quaternion.copy(set.upl0).multiply(q.setFromAxisAngle(ax, sN*0.60*aN));
+    if(set.upr&&set.upr0) set.upr.quaternion.copy(set.upr0).multiply(q.setFromAxisAngle(ax,-sN*0.60*aN));
+    if(set.knl&&set.knl0) set.knl.quaternion.copy(set.knl0).multiply(q.setFromAxisAngle(ax, Math.max(0,Math.sin(set.phase-1.0))*0.95*aN));
+    if(set.knr&&set.knr0) set.knr.quaternion.copy(set.knr0).multiply(q.setFromAxisAngle(ax, Math.max(0,Math.sin(set.phase+Math.PI-1.0))*0.95*aN));
+    set.l.quaternion.copy(set.ql).multiply(q.setFromAxisAngle(ax,-sN*0.30*aN));
+    set.r.quaternion.copy(set.qr).multiply(q.setFromAxisAngle(ax, sN*0.30*aN));
+    if(set.hips) set.hips.position.y=set.hipsY+Math.abs(Math.sin(set.phase))*0.030*aN;
+  }catch(e){}
 }
-function regArms(c){ try{ armRoots.push({r:c,s:null}); }catch(e){} }
-function tickArms(){ try{ for(var i=0;i<armRoots.length;i++){ var t=armRoots[i]; if(!t.s) t.s=armDownSetup(t.r); else armDownApply(t.s); } }catch(e){} }
+function regArms(c,entry){ try{ armRoots.push({r:c,s:null,e:entry||null}); }catch(e){} }
+function tickArms(dt){ try{ for(var i=0;i<armRoots.length;i++){ var t=armRoots[i]; if(!t.s) t.s=armDownSetup(t.r);
+  var mv=!!(t.e&&t.e.walk&&t.e.walk.state==='walk');
+  var spd=(t.e&&t.e.walk)?(t.e.walk.sp||1.2):0;
+  armDownApply(t.s,mv,spd,dt); } }catch(e){} }
 
 function loadNpcModels(){
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
@@ -2160,7 +2185,7 @@ function dressNpcs(){
         const idx=k++%Math.max(1,NPC_FILES.length);
         const proto=npcProtos[idx]; if(!proto||!proto.scene) return;
         if(entry.glb) return;
-        const c=skClone(proto.scene); regArms(c);
+        const c=skClone(proto.scene); regArms(c,entry);
         try{ if(proto.fitS) c.scale.setScalar(proto.fitS); }catch(e){}
         if(!/npc_/.test(NPC_FILES[idx])){ try{ labanVary(c, idx*13+11); }catch(e){} }
         const walking=/^crowd/.test(String(entry.n&&entry.n.id||''));
@@ -3473,7 +3498,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231c';
+const BUILD='20261231e';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -4419,7 +4444,7 @@ function loopBody(ts){
   try{
     if(typeof npcMixers!=='undefined'){
       for(var _i=0;_i<npcMixers.length;_i++) npcMixers[_i].update(dt);
-      if(typeof tickArms==='function') tickArms();
+      if(typeof tickArms==='function') tickArms(dt);
       try{ if(typeof window.LABAN_POSE_TICK==='function') window.LABAN_POSE_TICK(); }catch(e){}
     }
   }catch(err){}
@@ -5242,7 +5267,7 @@ function startGame(){
   inTuk=false; tukSpeed=0; yaw=0;
   try{ player.position.set(S.x,0,S.z); player.rotation.set(0,0,0); player.scale.setScalar(1); player.visible=true;
         player.updateMatrixWorld(true); var _bb=new THREE.Box3().setFromObject(player); var _hh=_bb.max.y-_bb.min.y;
-        if(_hh>0.5&&_hh<6){ player.scale.setScalar(1.78/_hh); } window.__PH=_hh.toFixed(2); }catch(e){}
+        if(_hh>0.5&&_hh<6){ player.scale.setScalar(1.95/_hh); } window.__PH=_hh.toFixed(2); }catch(e){}
   try{ resetPose(); if(typeof playerSitPose==='function') playerSitPose(false); rearmPlayerClips(); }catch(e){}
   setObj('اجمع 100 ج لإيجار النهاردة');
   paintHud();
