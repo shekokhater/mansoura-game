@@ -1462,7 +1462,7 @@ let NET_TEX=null;
 function netTex(){
   if(NET_TEX) return NET_TEX;
   const cv=document.createElement('canvas'); cv.width=cv.height=64; const c=cv.getContext('2d');
-  c.clearRect(0,0,64,64); c.strokeStyle='rgba(26,74,34,0.9)'; c.lineWidth=2;
+  c.clearRect(0,0,64,64); c.strokeStyle='rgba(22,66,30,0.95)'; c.lineWidth=2.6;
   for(let i=0;i<=64;i+=8){ c.beginPath(); c.moveTo(i,0); c.lineTo(i,64); c.stroke(); c.beginPath(); c.moveTo(0,i); c.lineTo(64,i); c.stroke(); }
   const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4;
   NET_TEX=t; return t;
@@ -1743,6 +1743,8 @@ function buildClub(){
 
   /* ---------- 8) برجولات الأطفال ---------- */
   ground(26,26,std({map:cTex('turf',8,8),color:0x86bd63,roughness:1}),-29,384,0.032);
+  /* أرضية مطاط حمرا تحت الألعاب */
+  ground(20,13,std({map:cTex('track',6,4),color:0xffffff,roughness:0.95}),-29,387,0.045);
   for(let i=0;i<3;i++){
     const px2=-40+i*11;
     [[-4.5,-4.5],[4.5,-4.5],[-4.5,4.5],[4.5,4.5]].forEach(function(c){
@@ -1768,12 +1770,38 @@ function buildClub(){
   const ramp=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.14,4.2),std({color:0x3a7bd5,roughness:0.6})); ramp.position.set(0,1.1,0); ramp.rotation.x=0.42; slide.add(ramp);
   const tower=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),std({color:0xd94f4f,roughness:0.7})); tower.position.set(0,1.9,-2.4); slide.add(tower);
   slide.position.set(-29,0,392); slide.traverse(function(m){ if(m.isMesh) m.castShadow=true; }); g.add(slide);
-  /* مراجيح */
-  [[-36,378],[-22,378]].forEach(function(p){
-    cy(0.08,0.08,2.6,steel,p[0]-1.4,1.3,p[1],6); cy(0.08,0.08,2.6,steel,p[0]+1.4,1.3,p[1],6);
-    const top=new THREE.Mesh(new THREE.BoxGeometry(3.0,0.1,0.1),steel); top.position.set(p[0],2.6,p[1]); g.add(top);
-    const seat=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.08,0.35),std({color:0x22262b,roughness:0.7})); seat.position.set(p[0],0.6,p[1]); g.add(seat);
+  /* مراجيح بحبال على قاعدة A */
+  [[-36,380],[-22,380]].forEach(function(p){
+    [-1.5,1.5].forEach(function(dx){
+      const l1=new THREE.Mesh(new THREE.BoxGeometry(0.1,3.0,0.1),steel);
+      l1.position.set(p[0]+dx,1.4,p[1]-0.7); l1.rotation.x=0.26; g.add(l1);
+      const l2=new THREE.Mesh(new THREE.BoxGeometry(0.1,3.0,0.1),steel);
+      l2.position.set(p[0]+dx,1.4,p[1]+0.7); l2.rotation.x=-0.26; g.add(l2);
+    });
+    const top=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.14,0.14),steel); top.position.set(p[0],2.85,p[1]); top.castShadow=true; g.add(top);
+    [-0.55,0.55].forEach(function(dx){
+      const ch1=new THREE.Mesh(new THREE.BoxGeometry(0.04,1.9,0.04),steel); ch1.position.set(p[0]+dx-0.28,1.9,p[1]); g.add(ch1);
+      const ch2=new THREE.Mesh(new THREE.BoxGeometry(0.04,1.9,0.04),steel); ch2.position.set(p[0]+dx+0.28,1.9,p[1]); g.add(ch2);
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.08,0.4),std({color:0x1f242a,roughness:0.7}));
+      seat.position.set(p[0]+dx,0.95,p[1]); seat.castShadow=true; g.add(seat);
+    });
   });
+  /* برج تسلق بزحليقة */
+  (function(){
+    const px2=-31.5, pz2=390;
+    bx(2.6,0.3,2.6,darkWood,px2,2.4,pz2,true);
+    [[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2]].forEach(function(c){
+      bx(0.18,2.4,0.18,darkWood,px2+c[0],1.2,pz2+c[1],true);
+    });
+    /* درج خشب */
+    for(let i=0;i<4;i++){ bx(1.4,0.12,0.35,darkWood,px2,0.35+i*0.55,pz2+1.5-i*0.32,false); }
+    /* زحليقة */
+    const sl=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.12,3.4),std({color:0x3a7bd5,roughness:0.55,metalness:0.15}));
+    sl.position.set(px2+0.2,1.5,pz2-2.2); sl.rotation.x=-0.36; sl.castShadow=true; g.add(sl);
+    /* سقف */
+    const rf=new THREE.Mesh(new THREE.ConeGeometry(2.1,1.0,4),std({color:0xd94f4f,roughness:0.7}));
+    rf.position.set(px2,3.3,pz2); rf.rotation.y=Math.PI/4; rf.castShadow=true; g.add(rf);
+  })();
 
   /* ---------- 9) مبنى النادي ---------- */
   const HZ=414, FZ=HZ-8;
@@ -1807,6 +1835,24 @@ function buildClub(){
   addSolid(-12,HZ-8.5,18,HZ+8.5);
   lamp(-4,HZ-11); lamp(10,HZ-11);
   [[-8,HZ-13],[14,HZ-13]].forEach(function(p){ tree(p[0],p[1],1.15,'tree'); });
+
+  /* ---------- 9ب) سور النادي حوالين الزون ---------- */
+  [[-46,350,0],[46,350,0],[0,427,1]].forEach(function(w){
+    const len=(w[2]?92:154), h=2.8;
+    const wm=std({map:tx('brick',w[2]?26:1.4,w[2]?1.2:26),color:0xdccdb4,roughness:0.95});
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w[2]?len:0.6,h,w[2]?0.6:len),wm);
+    m.position.set(w[0],h/2,w[1]); m.castShadow=true; m.receiveShadow=true; g.add(m);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(w[2]?len+0.4:0.9,0.22,w[2]?0.9:len+0.4),cream);
+    cap.position.set(w[0],h+0.1,w[1]); g.add(cap);
+  });
+
+  /* شجيرات على طول السور */
+  for(let z2=278;z2<=424;z2+=8){
+    [[-45,0],[45,0]].forEach(function(sd){
+      const h2=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.0,4.0),hedge);
+      h2.position.set(sd[0],0.5,z2); h2.castShadow=true; g.add(h2);
+    });
+  }
 
   /* ---------- 10) شجر ونور على الممرات ---------- */
   [[-14,282,'tree'],[14,282,'tree'],[-16,300,'palm'],[16,300,'palm'],[-12,320,'tree'],[12,326,'palm'],
@@ -3904,7 +3950,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231j';
+const BUILD='20261231k';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
