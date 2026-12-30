@@ -2119,7 +2119,17 @@ function tickArms(){ try{ for(var i=0;i<armRoots.length;i++){ var t=armRoots[i];
 
 function loadNpcModels(){
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  NPC_FILES.forEach(function(f,i){
+  loadNpcFile(ld,0);   /* NPC واحد بس في الأول — الباقي بعد ما اللعب يبدأ */
+}
+function loadRestNpcs(){
+  try{
+    if(window.__NPCALL) return; window.__NPCALL=true;
+    const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+    for(var i=1;i<NPC_FILES.length;i++){ (function(k){ setTimeout(function(){ loadNpcFile(ld,k); }, 400*k); })(i); }
+  }catch(e){}
+}
+function loadNpcFile(ld,i){
+    var f=NPC_FILES[i];
     ld.load(f+'?v=1', function(gl){
       try{
         const o=gl.scene; fitHuman(o,NPC_H[i]||1.72);
@@ -2133,7 +2143,6 @@ function loadNpcModels(){
         dressNpcs();
       }catch(err){}
     }, undefined, function(){});
-  });
 }
 function dressNpcs(){
   try{
@@ -3455,7 +3464,7 @@ function npcMesh(n){
 /* ---------- الحالة العامة ---------- */
 let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL0=null,pForeR0=null;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231a';
+const BUILD='20261231b';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -5195,6 +5204,12 @@ function paintAvatar(){
   document.getElementById('avatarName').textContent=S.name||'محمود';
 }
 function startGame(){
+  try{
+    var _okP=!!window.__PLAYER;
+    var _okN=(typeof npcProtos!=='undefined'&&npcProtos[0]&&npcProtos[0].scene);
+    if(!_okP||!_okN){ toast('لسه بيحمّل — استنى ثانية وجرّب تاني','neg'); return; }
+  }catch(e){}
+  setTimeout(function(){ try{ if(typeof loadRestNpcs==='function') loadRestNpcs(); }catch(e){} },1800);
   document.getElementById('creator').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
   document.getElementById('stick').classList.remove('hidden');
