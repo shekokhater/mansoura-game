@@ -1582,6 +1582,12 @@ function loadPlayerModel(){
         const al=kk.replace(/^mixamorig/,''); if(al!==kk){ bones[al]=x; bonesRest[al]=x.rotation.clone(); pBones[al]=x; pBonesRest[al]=x.rotation.clone(); }
         if(/^(mixamorig)?head$/.test(kk)) window.__PHEAD=x;
         if(/^(mixamorig)?neck$/.test(kk)) window.__PNECK=x; } });
+      try{
+        const _L=bones['leftarm'], _R=bones['rightarm'], _FL=bones['leftforearm'], _FR=bones['rightforearm'];
+        if(_L&&_R){ pArmL=_L; pArmR=_R; pArmL0=_L.quaternion.clone(); pArmR0=_R.quaternion.clone();
+          pForeL=_FL||null; pForeR=_FR||null; if(_FL)pForeL0=_FL.quaternion.clone(); if(_FR)pForeR0=_FR.quaternion.clone(); }
+        window.__ARMBONES=!!(pArmL&&pArmR);
+      }catch(e){ window.__ARMBONES='err'; }
       function bonesBox(){
         if(!sk||!sk.skeleton||!sk.skeleton.bones.length) return null;
         const mn=new THREE.Vector3(1e9,1e9,1e9), mx=new THREE.Vector3(-1e9,-1e9,-1e9), v=new THREE.Vector3();
@@ -3410,6 +3416,7 @@ function npcMesh(n){
 }
 
 /* ---------- الحالة العامة ---------- */
+let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL0=null,pForeR0=null;
 let scene3D, yaw=0, tukSpeed=0, inTuk=false, keys={}, stick={on:false,dx:0,dy:0,id:null}, nearest=null, T=0, last=0, walkPhase=0, walkPhase2=0, moving=false;
 try{ window.__EXIT_TUK=function(){ inTuk=false; tukSpeed=0; try{ if(typeof playerModel!=='undefined'&&playerModel) playerModel.visible=true; }catch(e){} try{ resetPose(); rearmPlayerClips(); }catch(e){} }; }catch(e){}
 window.__CAMINFO=function(){ try{ return {p:[+player.position.x.toFixed(2),+player.position.y.toFixed(2),+player.position.z.toFixed(2)], c:[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)], inTuk:inTuk, pmv:!!(playerModel&&playerModel.visible), started:S.started, busy:S.busy, nkids:playerModel?playerModel.children.length:-1, ferr:window.__FERR||null, clip:window.__CLIPNOW||null}; }catch(e){ return {err:String(e)}; } };
@@ -4372,6 +4379,19 @@ function loopBody(ts){
         playerRun.timeScale=THREE.MathUtils.clamp(spd/ndr,0.6,2.2);
       }
       if(typeof playerMixer!=='undefined'&&playerMixer) playerMixer.update(dt);
+      /* الدراعات نازلة دايمًا — مهما كان الكليب أو لو الأنيميشن ما اشتغلتش على الجهاز */
+      try{
+        if(window.__ARMOVR!==false&&pArmL&&pArmR){
+          const _sw=(typeof moving!=='undefined'&&moving)?Math.sin(walkPhase)*0.13:0;
+          const _q=new THREE.Quaternion(), _ax=new THREE.Vector3(1,0,0);
+          pArmL.quaternion.set(0.6223,-0.2903,-0.1984,0.6993).normalize();
+          pArmR.quaternion.set(0.5877,0.2596,0.1377,0.7538).normalize();
+          pArmL.quaternion.multiply(_q.setFromAxisAngle(_ax,_sw));
+          pArmR.quaternion.multiply(_q.setFromAxisAngle(_ax,-_sw));
+          if(pForeL&&pForeL0){ pForeL.quaternion.copy(pForeL0).multiply(_q.setFromAxisAngle(_ax,0.18)); }
+          if(pForeR&&pForeR0){ pForeR.quaternion.copy(pForeR0).multiply(_q.setFromAxisAngle(_ax,0.18)); }
+        }
+      }catch(e){}
       /* تصحيح ميل الراس اتشال: كان بيمطط الوش */
       try{ window.__CLIPNOW=(typeof playerWalk!=='undefined'&&playerWalk)?playerWalk.getClip().name:'none'; }catch(_){}
     }
