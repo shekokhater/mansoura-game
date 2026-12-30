@@ -1569,28 +1569,35 @@ function buildClub(){
   /* ---------- 1) السور والبوابة ---------- */
   const GZ=273.2;
   const wallH=3.4;
-  [[-47,-4.8],[4.8,47]].forEach(function(sp){
+  [[-47,-6.7],[6.7,47]].forEach(function(sp){
     const w=sp[1]-sp[0], cx=(sp[0]+sp[1])/2;
     bx(w,wallH,0.7,creamD,cx,wallH/2,GZ,true);
     bx(w,0.3,1.0,cream,cx,wallH+0.15,GZ,true);
     addSolid(sp[0],GZ-0.4,sp[1],GZ+0.4);
   });
-  /* البوابة: عمودين + عتب + اسم النادي */
-  [-4.9,4.9].forEach(function(dx){
-    bx(1.1,6.2,1.1,cream,dx,3.1,GZ,true);
-    bx(1.5,0.4,1.5,cream,dx,6.4,GZ,true);
-  });
-  bx(11.4,0.9,1.2,cream,0,6.9,GZ,true);
-  const gsign=signTexture('نادي جزيرة الورد','#e9c777','EL GEZIRA CLUB · المنصورة');
-  const gsm=new THREE.Mesh(new THREE.PlaneGeometry(9.0,1.9),new THREE.MeshBasicMaterial({map:gsign}));
-  gsm.position.set(0,7.0,GZ+0.65); g.add(gsm);
-  const gsb=new THREE.Mesh(new THREE.PlaneGeometry(9.0,1.9),new THREE.MeshBasicMaterial({map:gsign}));
-  gsb.position.set(0,7.0,GZ-0.65); gsb.rotation.y=Math.PI; g.add(gsb);
-  /* بوابات حديد مفتوحة على الجنبين */
-  [-1,1].forEach(function(sg){
-    const leaf=new THREE.Mesh(new THREE.BoxGeometry(3.6,2.6,0.1),steel);
-    leaf.position.set(sg*3.0,1.4,GZ-0.9); leaf.rotation.y=sg*1.15; leaf.castShadow=true; g.add(leaf);
-  });
+  /* البوابة: مجسم حقيقي مبني عندنا (gate.glb) في نفس مكان البوابة القديمة.
+     المقياس 0.80 عشان فتحة البرجين (11.95 م في الموديل) تبقى 9.56 م = نفس فتحة اللعبة. */
+  const GATE_SCALE=0.80;
+  const gateLd=new GLTFLoader(); gateLd.setMeshoptDecoder(MeshoptDecoder);
+  gateLd.load('gate.glb?b='+BUILD,function(gl){
+    const r=gl.scene;
+    r.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+    r.scale.setScalar(GATE_SCALE);
+    r.position.set(0,0,GZ);
+    r.name='gateReal';
+    /* فتحة المشي: نخفي شبك البوابة في النص ولوحة الفتحة الوسطى عشان اللاعب يعدّي */
+    /* نفتح فتحتين للمشي على جنب البرج الخشبي (البرج نفسه بيفضل زي الصور) */
+    r.traverse(function(o){
+      if(!o.isMesh) return;
+      const b=new THREE.Box3().setFromObject(o); const c=new THREE.Vector3(); b.getCenter(c);
+      const ax=Math.abs(c.x), sy=b.max.y-b.min.y;
+      if(ax>1.5 && ax<4.3 && sy<5.5 && Math.abs(c.z)<6.2) o.visible=false;
+    });
+    g.add(r);
+    window.__GATELOADED=true; window.__GATEBOX=r;
+  },undefined,function(e){ window.__GATEERR=String(e); });
+  addSolid(-6.8,GZ-1.2,-4.7,GZ+1.2);
+  addSolid(4.7,GZ-1.2,6.8,GZ+1.2);
   /* كشك الأمن */
   const guard=kiosk(7.6,GZ+3.0,-Math.PI/2,0xf0ece0,null);
   guard.scale.set(0.85,0.9,0.85);
@@ -3950,7 +3957,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231k';
+const BUILD='20261231l';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
