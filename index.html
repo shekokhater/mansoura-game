@@ -1591,6 +1591,13 @@ function loadPlayerModel(){
         const _L=bones['leftarm'], _R=bones['rightarm'], _FL=bones['leftforearm'], _FR=bones['rightforearm'];
         if(_L&&_R){ pArmL=_L; pArmR=_R; pArmL0=_L.quaternion.clone(); pArmR0=_R.quaternion.clone();
           pForeL=_FL||null; pForeR=_FR||null; if(_FL)pForeL0=_FL.quaternion.clone(); if(_FR)pForeR0=_FR.quaternion.clone(); }
+        pUpL=bones['leftupleg']||null; pUpR=bones['rightupleg']||null;
+        pKnL=bones['leftleg']||null; pKnR=bones['rightleg']||null;
+        pHips=bones['hips']||null;
+        if(pUpL)pUpL0=pUpL.quaternion.clone(); if(pUpR)pUpR0=pUpR.quaternion.clone();
+        if(pKnL)pKnL0=pKnL.quaternion.clone(); if(pKnR)pKnR0=pKnR.quaternion.clone();
+        if(pHips)pHipsY=pHips.position.y;
+        window.__LEGBONES=!!(pUpL&&pUpR&&pKnL&&pKnR);
         window.__ARMBONES=!!(pArmL&&pArmR);
       }catch(e){ window.__ARMBONES='err'; }
       function bonesBox(){
@@ -3463,8 +3470,10 @@ function npcMesh(n){
 
 /* ---------- الحالة العامة ---------- */
 let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL0=null,pForeR0=null;
+let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
+let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231b';
+const BUILD='20261231c';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -4437,16 +4446,28 @@ function loopBody(ts){
       }
       if(typeof playerMixer!=='undefined'&&playerMixer) playerMixer.update(dt);
       /* الدراعات نازلة دايمًا — مهما كان الكليب أو لو الأنيميشن ما اشتغلتش على الجهاز */
+      /* ===== مشي إجرائي في الكود: ما بيعتمدش على أي كليب — بيشتغل على أي جهاز ===== */
       try{
-        if(window.__ARMOVR!==false&&pArmL&&pArmR){
-          const _sw=(typeof moving!=='undefined'&&moving)?Math.sin(walkPhase)*0.13:0;
+        if(window.__PROCWALK!==false&&pUpL&&pUpR){
+          const _mv=(typeof mv!=='undefined')?mv:false;
+          const _spd=(typeof spd!=='undefined')?spd:0;
+          const tgt=_mv?Math.min(1,_spd/1.6):0;
+          procAmp+=(tgt-procAmp)*Math.min(1,dt*8);
+          if(procAmp<0.02) procAmp=0;
+          if(procAmp>0) procPhase+=dt*(2.6+2.6*_spd);
+          const sN=Math.sin(procPhase), aN=procAmp;
           const _q=new THREE.Quaternion(), _ax=new THREE.Vector3(1,0,0);
-          pArmL.quaternion.set(0.6223,-0.2903,-0.1984,0.6993).normalize();
-          pArmR.quaternion.set(0.5877,0.2596,0.1377,0.7538).normalize();
-          pArmL.quaternion.multiply(_q.setFromAxisAngle(_ax,_sw));
-          pArmR.quaternion.multiply(_q.setFromAxisAngle(_ax,-_sw));
-          if(pForeL&&pForeL0){ pForeL.quaternion.copy(pForeL0).multiply(_q.setFromAxisAngle(_ax,0.18)); }
-          if(pForeR&&pForeR0){ pForeR.quaternion.copy(pForeR0).multiply(_q.setFromAxisAngle(_ax,0.18)); }
+          pUpL.quaternion.copy(pUpL0).multiply(_q.setFromAxisAngle(_ax, sN*0.60*aN));
+          pUpR.quaternion.copy(pUpR0).multiply(_q.setFromAxisAngle(_ax,-sN*0.60*aN));
+          if(pKnL&&pKnL0) pKnL.quaternion.copy(pKnL0).multiply(_q.setFromAxisAngle(_ax, Math.max(0,Math.sin(procPhase-1.0))*0.95*aN));
+          if(pKnR&&pKnR0) pKnR.quaternion.copy(pKnR0).multiply(_q.setFromAxisAngle(_ax, Math.max(0,Math.sin(procPhase+Math.PI-1.0))*0.95*aN));
+          if(pArmL&&pArmR){
+            pArmL.quaternion.set(0.6223,-0.2903,-0.1984,0.6993).normalize().multiply(_q.setFromAxisAngle(_ax,-sN*0.34*aN));
+            pArmR.quaternion.set(0.5877,0.2596,0.1377,0.7538).normalize().multiply(_q.setFromAxisAngle(_ax, sN*0.34*aN));
+            if(pForeL&&pForeL0) pForeL.quaternion.copy(pForeL0).multiply(_q.setFromAxisAngle(_ax,0.18));
+            if(pForeR&&pForeR0) pForeR.quaternion.copy(pForeR0).multiply(_q.setFromAxisAngle(_ax,0.18));
+          }
+          if(pHips) pHips.position.y=pHipsY+Math.abs(Math.sin(procPhase))*0.030*aN;
         }
       }catch(e){}
       /* تصحيح ميل الراس اتشال: كان بيمطط الوش */
