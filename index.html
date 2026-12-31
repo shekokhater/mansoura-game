@@ -1745,20 +1745,14 @@ function buildClub(){
         WALKERS.push({o:c, light:lc2, route:route, i:1, sp:1.35, mx:null});
       });
       window.__WALKERS=WALKERS.length;
-      if(!window.__GWfit){ window.__GWfit=setInterval(function(){
-        try{
-          const ws=guardGrp.getWorldScale(new THREE.Vector3()).x||1;
-          if(!(ws>0.01)) return;
-          guardGrp.children.forEach(function(o){
-            if(o.userData.isLight||!o.userData.baseK) return;
-            const kl=o.userData.baseK/ws;
-            if(Math.abs(o.scale.x-kl)>1e-4){
-              o.scale.setScalar(kl); o.position.y=0.952*kl+0.02;
-              if(o.userData.light){ o.userData.light.scale.setScalar(kl); o.userData.light.position.y=o.position.y; }
-            }
-          });
-        }catch(e){}
-      },700); }
+      const clubS=(guardGrp.parent&&guardGrp.parent.scale.x)||1;
+      try{ street.attach(guardGrp); }catch(e){ window.__ATTACHERR=String(e); }
+      guardGrp.children.forEach(function(o){
+        if(o.userData.isLight||!o.userData.baseK) return;
+        const kl=o.userData.baseK/clubS;
+        o.scale.setScalar(kl); o.position.y=0.952*kl+0.02;
+        if(o.userData.light){ o.userData.light.scale.setScalar(kl); o.userData.light.position.y=o.position.y; }
+      });
       window.__GWMIX=npcMixers;
       window.__GW={walkers:WALKERS, grp:guardGrp};
     }
@@ -1781,15 +1775,9 @@ function buildClub(){
       }
       if((gwTick._n=(gwTick._n||0)+1)%20===0){
         try{
-          const WS=guardGrp.getWorldScale(new THREE.Vector3()).x||1;
           guardGrp.children.forEach(function(o){
             if(o.userData.isLight) return;
-            if(o.userData.baseK && WS>0.01){
-              const kl=o.userData.baseK/WS;
-              if(Math.abs(o.scale.x-kl)>1e-4){ o.scale.setScalar(kl); o.position.y=0.952*kl+0.02;
-                if(o.userData.light){ o.userData.light.scale.setScalar(kl); o.userData.light.position.y=o.position.y; } }
-            }
-            const dx=o.position.x-px, dz=o.position.z-pz, d2=dx*dx+dz*dz;
+            const em=o.matrixWorld.elements; const dx=em[12]-px, dz=em[14]-pz, d2=dx*dx+dz*dz;
             const far=d2>(60*60), mid=d2>(16*16), near=d2<(20*20);
             o.visible=!mid && !far;                       /* كامل التفاصيل للقريب بس */
             if(o.userData.light) o.userData.light.visible = mid && !far;
@@ -4207,7 +4195,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231x';
+const BUILD='20261231y';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
