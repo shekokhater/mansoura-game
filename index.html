@@ -1853,6 +1853,7 @@ function buildClub(){
           sl.load('models/people/shoe.glb?b='+BUILD,function(sg){
             shoeProto=sg.scene;
             try{ shoeProto.traverse(function(o){ if(!o.isMesh) return;
+              if(o.geometry&&!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
               const nm=(o.name||'').toLowerCase();
               const isSole=nm.indexOf('sole')>=0, isLace=nm.indexOf('lace')>=0;
               o.material=new THREE.MeshStandardMaterial({color:isSole?0xe2caa0:(isLace?0xf6efdf:0x9c7a52),
@@ -4255,7 +4256,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z';
+const BUILD='20261231z3';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
