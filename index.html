@@ -1918,6 +1918,13 @@ function buildClub(){
       }
       if((gwTick._n=(gwTick._n||0)+1)%20===0){
         try{
+          const cg=window.__CLUB;
+          if(cg&&(Math.abs(cg.scale.x-1)>1e-6||Math.abs(cg.scale.y-1)>1e-6||Math.abs(cg.scale.z-1)>1e-6)){
+            cg.scale.set(1,1,1); cg.updateMatrixWorld(true);
+            window.__CLUBSCALEFIX=(window.__CLUBSCALEFIX||0)+1;
+          }
+        }catch(e){}
+        try{
           guardGrp.children.forEach(function(o){
             if(o.userData.isLight) return;
             const em=o.matrixWorld.elements; const dx=em[12]-px, dz=em[14]-pz, d2=dx*dx+dz*dz;
@@ -2256,7 +2263,9 @@ function buildClub(){
   [[-6,290],[6,290],[-6,340],[6,340],[-6,390],[6,390],[-20,320],[20,320]].forEach(function(p){ lamp(p[0],p[1]); });
   bench(-6,306,-Math.PI/2); bench(6,306,Math.PI/2); bench(-6,362,0); bench(6,362,Math.PI);
 
-  window.__CLUB=g;
+  /* مقاس النادي مقفول على 1.0 — أي حاجة بتتربط بيه ما تتغيرش من غير ما نعرف */
+  g.scale.set(1,1,1); g.updateMatrixWorld(true);
+  window.__CLUB=g; window.__CLUBSCALE=+g.scale.x.toFixed(4);
   return g;
 }
 
@@ -4349,7 +4358,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z5';
+const BUILD='20261231z6';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
