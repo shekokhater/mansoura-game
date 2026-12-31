@@ -1470,6 +1470,11 @@ function buildStreet(){
           const h=bb.max.y-bb.min.y;
           if(!isFinite(h)||h<2.4) return;
           if(bb.min.y>2.0) return;
+          /* عايزين الحاجات الطويلة الرفيعة بس (عمود نور، لوحة، يافطة). الحيطة الكبيرة بتعمل بقعة */
+          const hw=Math.max(bb.max.x-bb.min.x, bb.max.z-bb.min.z);
+          const isGate=/gate|بواب/i.test(String(o.name||''));
+          if(hw>2.4 && !isGate) return;
+          if(hw>6.0) return;
           cands.push({o:o,h:h,d:Math.hypot(x+6,z-215)});
         });
         cands.sort(function(a,b){ return a.d-b.d; });
@@ -4419,7 +4424,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z11';
+const BUILD='20261231z12';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
