@@ -2842,7 +2842,7 @@ function buildClub(){
       const stud=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.07,0.03),MAT.bronze);
       stud.position.set(-sg*0.63,2.6,0.06); hinge.add(stud);
       const stud2=stud.clone(); stud2.position.y=1.35; hinge.add(stud2);
-      hinge.rotation.y=sg*1.16; G.add(hinge);
+      hinge.rotation.y=-sg*1.28; G.add(hinge);
     });
     /* عتبة الدخول: درجتين واطيين بس — مش حاجز */
     for(let i=0;i<2;i++){
@@ -5940,7 +5940,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z36';
+const BUILD='20261231z37';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
