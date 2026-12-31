@@ -4167,7 +4167,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231q';
+const BUILD='20261231r';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -5200,10 +5200,10 @@ function loopBody(ts){
       const gasOn=btnGas||keys['ArrowUp']||keys['w']||keys['W']||(-iy>0.4);
       const brakeOn=btnBrake||keys['ArrowDown']||keys['s']||keys['S']||(iy>0.4);
       const steer=ix;
-      if(gasOn) tukSpeed += 8.5*dt;
+      if(gasOn) tukSpeed += 10.5*dt;
       if(brakeOn){ tukSpeed -= 16*dt; if(tukSpeed<0) tukSpeed=0; }
       else if(!gasOn) tukSpeed *= (1-0.55*dt);
-      tukSpeed=Math.max(0,Math.min(14,tukSpeed));
+      tukSpeed=Math.max(0,Math.min(18,tukSpeed));
       if(S.fuel<=0){ tukSpeed=0; if(!S._fuelWarned){ S._fuelWarned=true; toast('التوك توك وقف — مفيش بنزين','neg'); } }
       else if(tukSpeed>0.4){ S.fuel=Math.max(0,S.fuel-tukSpeed*dt*0.045); S._fuelWarned=false; }
       tuk.rotation.y -= steer*1.7*dt*Math.min(1,Math.abs(tukSpeed)/3+0.25)*(tukSpeed>=0?1:-1);
