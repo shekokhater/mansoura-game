@@ -2188,24 +2188,257 @@ function buildClub(){
   const glm=new THREE.Mesh(new THREE.PlaneGeometry(2.0,0.9),new THREE.MeshBasicMaterial({map:glam}));
   glm.position.set(0.4,2.4,PZ+6.45); glm.rotation.y=Math.PI; g.add(glm);
 
-  /* ---------- 3) الجامع بقبة ذهبية ---------- */
-  const MZ=316, MX=-24;
-  bx(15,7,13,std({color:0xefe9d8,roughness:0.9}),MX,3.5,MZ,true);
-  bx(15.6,0.5,13.6,cream,MX,7.1,MZ,true);
-  const drum=cy(4.0,4.0,1.6,cream,MX,8.1,MZ,20);
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(4.0,20,12,0,Math.PI*2,0,Math.PI*0.52),goldM);
-  dome.position.set(MX,8.9,MZ); dome.castShadow=true; g.add(dome);
-  const fin=new THREE.Mesh(new THREE.ConeGeometry(0.28,1.5,8),goldM); fin.position.set(MX,13.2,MZ); g.add(fin);
-  [[MX-6.6,MZ-5.6],[MX+6.6,MZ-5.6]].forEach(function(m){
-    cy(0.75,0.95,15,std({color:0xf2ecdb,roughness:0.9}),m[0],7.5,m[1],12);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(0.95,1.8,10),goldM); cap.position.set(m[0],16.4,m[1]); cap.castShadow=true; g.add(cap);
-    const balc=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.09,6,12),cream); balc.rotation.x=Math.PI/2; balc.position.set(m[0],13.4,m[1]); g.add(balc);
+  /* ---------- 3) الجامع: مبني بالكامل — قبة مضلعة ذهبية، طبل، واجهة حجر، مدخل، سلم، أنبوبة زجاج ---------- */
+  function mTex(w,h,fn){
+    const c=document.createElement('canvas'); c.width=w; c.height=h;
+    fn(c.getContext('2d'),w,h);
+    const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t;
+  }
+  const texAshlar=mTex(512,512,function(x,w,h){
+    x.fillStyle='#e3d8bf'; x.fillRect(0,0,w,h);
+    const rows=8, bh=h/rows;
+    for(let r=0;r<rows;r++){
+      const off=(r%2)?w/8:0, bw=w/4;
+      for(let i=-1;i<5;i++){
+        const px=i*bw+off+1.5, py=r*bh+1.5, pw=bw-3, ph=bh-3;
+        const v=232+Math.floor(Math.random()*14);
+        x.fillStyle='rgb('+(v)+','+(v-10)+','+(v-36)+')';
+        x.fillRect(px,py,pw,ph);
+        x.fillStyle='rgba(255,255,255,0.10)'; x.fillRect(px,py,pw,2);
+        x.fillStyle='rgba(120,100,70,0.10)'; x.fillRect(px,py+ph-2,pw,2);
+      }
+    }
   });
-  /* باب الجامع المقوّس */
-  const door=new THREE.Mesh(new THREE.CircleGeometry(1.5,16,0,Math.PI),std({color:0x5a3f28,roughness:0.8}));
-  door.position.set(MX+7.55,2.6,MZ); door.rotation.y=Math.PI/2; g.add(door);
-  bx(3.2,2.6,0.2,std({color:0x5a3f28,roughness:0.8}),MX+7.52,1.3,MZ,false);
-  addSolid(MX-7.5,MZ-6.5,MX+7.5,MZ+6.5);
+  texAshlar.repeat.set(3,2);
+  const texTerra=mTex(256,256,function(x,w,h){
+    x.fillStyle='#c4763c'; x.fillRect(0,0,w,h);
+    for(let i=0;i<2600;i++){
+      const v=Math.random();
+      x.fillStyle='rgba('+(v>0.5?'255,220,180':'150,80,40')+','+(0.03+v*0.05)+')';
+      x.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*3,2+Math.random()*3);
+    }
+    x.strokeStyle='rgba(120,60,25,0.25)'; x.lineWidth=2;
+    for(let y=0;y<h;y+=64){ x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); }
+  });
+  const texWood=mTex(128,128,function(x,w,h){
+    x.fillStyle='#8a5a2f'; x.fillRect(0,0,w,h);
+    for(let i=0;i<40;i++){ x.fillStyle='rgba(60,35,15,'+(0.05+Math.random()*0.12)+')'; x.fillRect(0,Math.random()*h,w,1+Math.random()*2); }
+  });
+  const MAT={
+    stone:new THREE.MeshStandardMaterial({map:texAshlar,color:0xf3ead4,roughness:0.92,metalness:0.0}),
+    stoneDark:new THREE.MeshStandardMaterial({map:texAshlar,color:0xdccfb2,roughness:0.95}),
+    terra:new THREE.MeshStandardMaterial({map:texTerra,color:0xe8a86a,roughness:0.9}),
+    gold:new THREE.MeshStandardMaterial({color:0xd9a93a,metalness:0.92,roughness:0.28,envMapIntensity:1.5}),
+    goldDeep:new THREE.MeshStandardMaterial({color:0xb98a24,metalness:0.9,roughness:0.34,envMapIntensity:1.3}),
+    bronze:new THREE.MeshStandardMaterial({color:0x8d6a33,metalness:0.95,roughness:0.3}),
+    wood:new THREE.MeshStandardMaterial({map:texWood,color:0xb98a56,roughness:0.85}),
+    glass:new THREE.MeshStandardMaterial({color:0x9fb6bd,metalness:0.55,roughness:0.12,transparent:true,opacity:0.42,envMapIntensity:1.6}),
+    dark:new THREE.MeshStandardMaterial({color:0x2a2118,roughness:0.8}),
+    metal:new THREE.MeshStandardMaterial({color:0x4a4f55,metalness:0.85,roughness:0.4}),
+    red:new THREE.MeshStandardMaterial({color:0x8e2f2a,roughness:0.95}),
+    cream:new THREE.MeshStandardMaterial({color:0xf2e9d2,roughness:0.95})
+  };
+  function archPath(Cls,w,h,baseY){
+    const s=new Cls();
+    s.moveTo(-w/2,baseY); s.lineTo(-w/2,baseY+h*0.52);
+    s.quadraticCurveTo(-w/2,baseY+h,0,baseY+h);
+    s.quadraticCurveTo(w/2,baseY+h,w/2,baseY+h*0.52);
+    s.lineTo(w/2,baseY); s.closePath(); return s;
+  }
+  function archFrameGeo(w,h,t,d){
+    const o=archPath(THREE.Shape,w,h,0);
+    o.holes.push(archPath(THREE.Path,w-2*t,h-t*1.35,t));
+    return new THREE.ExtrudeGeometry(o,{depth:d,bevelEnabled:false,curveSegments:8});
+  }
+  function buildMosque(cx,cz){
+    const G=new THREE.Group(); G.name='mosque'; G.position.set(cx,0,cz);
+    const W=19, D=14, H=8.6;                 /* عرض، عمق، ارتفاع الجسم */
+    const body=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),MAT.stone);
+    body.position.y=H/2; body.castShadow=true; body.receiveShadow=true; G.add(body);
+    /* كورنيش بارز على حوامل في نص الدور الأول وفوق */
+    [H*0.52,H].forEach(function(y){
+      const cor=new THREE.Mesh(new THREE.BoxGeometry(W+0.9,0.4,D+0.9),MAT.stoneDark);
+      cor.position.y=y+0.2; cor.castShadow=true; G.add(cor);
+      const n=Math.round(W/1.2), cg=new THREE.BoxGeometry(0.36,0.32,0.36);
+      const ci=new THREE.InstancedMesh(cg,MAT.stoneDark,n*4); const M4=new THREE.Matrix4(); let k=0;
+      for(let i=0;i<n;i++){
+        const t=-W/2+0.7+i*(W-1.4)/(n-1);
+        M4.makeTranslation(t,y-0.16,D/2+0.28); ci.setMatrixAt(k++,M4);
+        M4.makeTranslation(t,y-0.16,-D/2-0.28); ci.setMatrixAt(k++,M4);
+      }
+      for(let i=0;i<n;i++){
+        const t=-D/2+0.7+i*(D-1.4)/(n-1);
+        M4.makeTranslation(W/2+0.28,y-0.16,t); ci.setMatrixAt(k++,M4);
+        M4.makeTranslation(-W/2-0.28,y-0.16,t); ci.setMatrixAt(k++,M4);
+      }
+      ci.instanceMatrix.needsUpdate=true; ci.castShadow=true; G.add(ci);
+    });
+    /* نوافذ مقوّسة غائرة بخشب مكسّر على الأربع واجهات، دورين */
+    const winSpots=[];
+    function row(face,y,h,w,n,span,skip){
+      for(let i=0;i<n;i++){
+        const t=-span/2+(span/(n-1||1))*i;
+        if(skip&&t>skip[0]&&t<skip[1]) continue;
+        if(face==='+z') winSpots.push({x:t,y:y,z:D/2+0.02,ry:0,h:h,w:w});
+        else if(face==='-z') winSpots.push({x:t,y:y,z:-D/2-0.02,ry:Math.PI,h:h,w:w});
+        else if(face==='+x') winSpots.push({x:W/2+0.02,y:y,z:t,ry:Math.PI/2,h:h,w:w});
+        else winSpots.push({x:-W/2-0.02,y:y,z:t,ry:-Math.PI/2,h:h,w:w});
+      }
+    }
+    row('+z',1.3,3.4,1.8,5,15,[-3.2,3.2]);
+    row('+z',5.6,2.9,1.8,5,15,null);
+    row('-z',1.3,3.4,1.8,4,11,null);
+    row('-z',5.6,2.9,1.8,4,11,null);
+    row('+x',1.3,3.4,1.8,3,8,null);
+    row('+x',5.6,2.9,1.8,3,8,null);
+    row('-x',1.3,3.4,1.8,3,8,null);
+    row('-x',5.6,2.9,1.8,3,8,null);
+    const frameGeo=archFrameGeo(1.8,3.4,0.17,0.22);
+    const glassGeo=new THREE.PlaneGeometry(1.46,3.1);
+    const louvGeo=new THREE.BoxGeometry(1.36,0.075,0.10);
+    const frames=new THREE.InstancedMesh(frameGeo,MAT.stoneDark,winSpots.length);
+    const glasses=new THREE.InstancedMesh(glassGeo,MAT.dark,winSpots.length);
+    const louv=new THREE.InstancedMesh(louvGeo,MAT.wood,winSpots.length*8);
+    const M4=new THREE.Matrix4(), Q4=new THREE.Quaternion(), E4=new THREE.Euler(), V4=new THREE.Vector3(), S4=new THREE.Vector3(1,1,1);
+    let li=0;
+    winSpots.forEach(function(w,i){
+      const sc=w.h/3.4;
+      E4.set(0,w.ry,0); Q4.setFromEuler(E4);
+      V4.set(w.x,w.y,w.z); S4.set(1,sc,1); M4.compose(V4,Q4,S4); frames.setMatrixAt(i,M4);
+      const nx=Math.sin(w.ry), nz=Math.cos(w.ry);
+      V4.set(w.x+nx*0.10,w.y+1.55*sc,w.z+nz*0.10); M4.compose(V4,Q4,S4); glasses.setMatrixAt(i,M4);
+      for(let j=0;j<8;j++){
+        V4.set(w.x+nx*0.15,w.y+0.30*sc+j*0.33*sc,w.z+nz*0.15); M4.compose(V4,Q4,S4); louv.setMatrixAt(li++,M4);
+      }
+    });
+    frames.instanceMatrix.needsUpdate=true; glasses.instanceMatrix.needsUpdate=true; louv.instanceMatrix.needsUpdate=true;
+    frames.castShadow=true; G.add(frames); G.add(glasses); G.add(louv);
+    /* الطبل التراكوتا + حلقتين حجر + فتحات مقوّسة + كشافات */
+    const drumR=8.15, drumH=2.5, drumY=H+drumH/2;
+    const drum=new THREE.Mesh(new THREE.CylinderGeometry(drumR,drumR,drumH,56,1,true),MAT.terra);
+    drum.position.y=drumY; drum.castShadow=true; drum.receiveShadow=true; G.add(drum);
+    const ringTop=new THREE.Mesh(new THREE.CylinderGeometry(drumR+0.32,drumR+0.32,0.34,56),MAT.stone);
+    ringTop.position.y=drumY+drumH/2-0.12; ringTop.castShadow=true; G.add(ringTop);
+    const ringBot=new THREE.Mesh(new THREE.CylinderGeometry(drumR+0.42,drumR+0.30,0.36,56),MAT.stone);
+    ringBot.position.y=drumY-drumH/2+0.10; ringBot.castShadow=true; G.add(ringBot);
+    const nDW=28;
+    const dFrames=new THREE.InstancedMesh(archFrameGeo(0.66,1.45,0.09,0.12),MAT.stoneDark,nDW);
+    const dGlass=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.48,1.3),MAT.dark,nDW);
+    const spots=new THREE.InstancedMesh(new THREE.BoxGeometry(0.32,0.17,0.24),MAT.dark,nDW);
+    for(let i=0;i<nDW;i++){
+      const a=(i/nDW)*Math.PI*2, nx=Math.sin(a), nz=Math.cos(a);
+      E4.set(0,a,0); Q4.setFromEuler(E4); S4.set(1,1,1);
+      V4.set(nx*(drumR+0.02),drumY-0.35,nz*(drumR+0.02)); M4.compose(V4,Q4,S4); dFrames.setMatrixAt(i,M4);
+      V4.set(nx*(drumR+0.14),drumY-0.35,nz*(drumR+0.14)); M4.compose(V4,Q4,S4); dGlass.setMatrixAt(i,M4);
+      V4.set(nx*(drumR+0.52),drumY+drumH/2-0.55,nz*(drumR+0.52)); M4.compose(V4,Q4,S4); spots.setMatrixAt(i,M4);
+    }
+    dFrames.instanceMatrix.needsUpdate=true; dGlass.instanceMatrix.needsUpdate=true; spots.instanceMatrix.needsUpdate=true;
+    G.add(dFrames); G.add(dGlass); G.add(spots);
+    /* القبة الذهبية: لاث + 24 ضلع بارز + شريط أقواس محفور */
+    const DR=8.15, DH=7.6, domeBase=drumY+drumH/2;
+    const prof=[];
+    for(let i=0;i<=40;i++){
+      const t=i/40, r=DR*Math.pow(Math.cos(t*Math.PI/2),0.80);
+      prof.push(new THREE.Vector2(Math.max(0.0002,r), DH*t));
+    }
+    const domeTex=mTex(512,256,function(x,w,h){
+      const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#ffe08a'); g.addColorStop(0.55,'#e6b53f'); g.addColorStop(1,'#c1901f');
+      x.fillStyle=g; x.fillRect(0,0,w,h);
+      x.strokeStyle='rgba(120,85,20,0.35)'; x.lineWidth=3;
+      for(let i=0;i<48;i++){ const px=i*(w/48); x.beginPath(); x.moveTo(px,0); x.lineTo(px,h); x.stroke(); }
+    });
+    domeTex.repeat.set(6,1);
+    const goldMat=new THREE.MeshStandardMaterial({map:domeTex,color:0xffffff,metalness:0.55,roughness:0.34,envMapIntensity:0.85});
+    const dome=new THREE.Mesh(new THREE.LatheGeometry(prof,64),goldMat);
+    dome.position.y=domeBase; dome.castShadow=true; G.add(dome);
+    const ribMat=new THREE.MeshStandardMaterial({color:0xf0c960,metalness:0.55,roughness:0.30,envMapIntensity:0.95});
+    const ribV=[], ribI=[];
+    for(let i=0;i<=30;i++){
+      const t=0.05+(i/30)*0.93, r=DR*Math.pow(Math.cos(t*Math.PI/2),0.80), y=DH*t;
+      ribV.push(-0.30,y,r+0.13, 0.30,y,r+0.13);
+    }
+    for(let i=0;i<30;i++){ const a=i*2,b=a+1,c=a+2,d=a+3; ribI.push(a,c,b,b,c,d); }
+    const ribGeo=new THREE.BufferGeometry();
+    ribGeo.setAttribute('position',new THREE.Float32BufferAttribute(ribV,3));
+    ribGeo.setIndex(ribI); ribGeo.computeVertexNormals();
+    const RN=24;
+    const ribs=new THREE.InstancedMesh(ribGeo,ribMat,RN);
+    for(let i=0;i<RN;i++){ E4.set(0,(i/RN)*Math.PI*2,0); Q4.setFromEuler(E4); V4.set(0,0,0); S4.set(1,1,1); M4.compose(V4,Q4,S4); ribs.setMatrixAt(i,M4); }
+    ribs.instanceMatrix.needsUpdate=true; ribs.castShadow=true; ribs.position.y=domeBase; G.add(ribs);
+    /* شريط أقواس محفور حوالين القبة (اتجاه صح: دوران Y بعدين ميل X) */
+    const bandN=28, bt=0.26;
+    const band=new THREE.InstancedMesh(archFrameGeo(0.62,1.15,0.08,0.11),ribMat,bandN);
+    const bR=DR*Math.pow(Math.cos(bt*Math.PI/2),0.80), bY=DH*bt;
+    const qY=new THREE.Quaternion(), qX=new THREE.Quaternion(), qT=new THREE.Quaternion();
+    const tilt=Math.atan2(DH*0.06, DR*(Math.pow(Math.cos((bt-0.06)*Math.PI/2),0.80)-Math.pow(Math.cos((bt+0.06)*Math.PI/2),0.80)));
+    for(let i=0;i<bandN;i++){
+      const a=(i/bandN)*Math.PI*2;
+      qY.setFromAxisAngle(new THREE.Vector3(0,1,0),a);
+      qX.setFromAxisAngle(new THREE.Vector3(1,0,0),-tilt);
+      qT.copy(qY).multiply(qX);
+      V4.set(Math.sin(a)*(bR+0.04), bY, Math.cos(a)*(bR+0.04));
+      M4.compose(V4,qT,S4); band.setMatrixAt(i,M4);
+    }
+    band.instanceMatrix.needsUpdate=true; band.position.y=domeBase; G.add(band);
+    /* التاج البرونزي والهلال */
+    const finProf=[];
+    [[0.0,0],[0.44,0.05],[0.36,0.30],[0.18,0.58],[0.28,0.90],[0.13,1.30],[0.22,1.66],[0.08,2.00],[0.0,2.10]].forEach(function(p){ finProf.push(new THREE.Vector2(p[0],p[1])); });
+    const finial=new THREE.Mesh(new THREE.LatheGeometry(finProf,20),MAT.bronze);
+    finial.position.y=domeBase+DH-0.10; finial.castShadow=true; G.add(finial);
+    const cres=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.06,8,22,Math.PI*1.45),MAT.bronze);
+    cres.position.set(0,domeBase+DH+2.05,0); cres.rotation.z=Math.PI*0.35; G.add(cres);
+    /* مدخل جانبي على الواجهة الأمامية: بافيليون قوس مدبب + سلم + درابزين + مصعد زجاجي */
+    const ez=D/2, ex=-3.4;
+    const port=new THREE.Mesh(new THREE.BoxGeometry(5.6,7.2,1.4),MAT.stoneDark);
+    port.position.set(ex,3.6,ez+0.5); port.castShadow=true; G.add(port);
+    const portArch=new THREE.Mesh(archFrameGeo(3.4,4.9,0.36,0.30),MAT.stone);
+    portArch.position.set(ex,0.05,ez+1.22); portArch.castShadow=true; G.add(portArch);
+    const doorGeo=new THREE.ShapeGeometry(archPath(THREE.Shape,2.6,4.3,0),14);
+    const door=new THREE.Mesh(doorGeo,MAT.wood);
+    door.position.set(ex,0.05,ez+1.20); G.add(door);
+    const doorSplit=new THREE.Mesh(new THREE.BoxGeometry(0.10,4.2,0.12),MAT.bronze);
+    doorSplit.position.set(ex,2.15,ez+1.24); G.add(doorSplit);
+    for(let i=0;i<6;i++){
+      const st=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.20*(i+1),0.44),MAT.stoneDark);
+      st.position.set(ex,0.10*(i+1),ez+1.9+i*0.44); st.castShadow=true; st.receiveShadow=true; G.add(st);
+    }
+    [-2.1,2.1].forEach(function(dx){
+      const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,3.0,8),MAT.metal);
+      bar.position.set(ex+dx,1.6,ez+3.0); bar.rotation.x=Math.PI/2-0.42; G.add(bar);
+      for(let i=0;i<4;i++){
+        const post=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.05,8),MAT.metal);
+        post.position.set(ex+dx,0.55+0.2*i,ez+1.9+i*0.62); G.add(post);
+      }
+    });
+    const shaft=new THREE.Group();
+    const sh1=new THREE.Mesh(new THREE.BoxGeometry(2.6,7.6,2.6),MAT.glass); sh1.position.y=3.8; shaft.add(sh1);
+    [[-1.3,-1.3],[1.3,-1.3],[-1.3,1.3],[1.3,1.3]].forEach(function(c){
+      const post=new THREE.Mesh(new THREE.BoxGeometry(0.12,7.8,0.12),MAT.metal);
+      post.position.set(c[0],3.9,c[1]); shaft.add(post);
+    });
+    const shTop=new THREE.Mesh(new THREE.BoxGeometry(2.9,0.28,2.9),MAT.metal); shTop.position.y=7.9; shaft.add(shTop);
+    shaft.position.set(ex+4.9,0,ez-0.6); shaft.traverse(function(o){ if(o.isMesh) o.castShadow=true; }); G.add(shaft);
+    /* الملحق الأرضي بلون أصفر دافئ + باب + تكييفات */
+    const annexMat=new THREE.MeshStandardMaterial({color:0xe8c98a,roughness:0.95});
+    const annex=new THREE.Mesh(new THREE.BoxGeometry(6.2,3.5,5.2),annexMat);
+    annex.position.set(ex+6.6,1.75,ez+3.4); annex.castShadow=true; annex.receiveShadow=true; G.add(annex);
+    const annexDoor=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.4),MAT.dark);
+    annexDoor.position.set(ex+6.6,1.2,ez+6.02); G.add(annexDoor);
+    for(let i=0;i<3;i++){
+      const ac=new THREE.Mesh(new THREE.BoxGeometry(0.86,0.62,0.5),new THREE.MeshStandardMaterial({color:0xd8d4cb,roughness:0.7,metalness:0.2}));
+      ac.position.set(ex+4.6+i*1.15,2.5,ez+6.05); G.add(ac);
+    }
+    /* صحن حجر فاتح حوالين الجامع */
+    const plinth=new THREE.Mesh(new THREE.BoxGeometry(W+5,0.35,D+5),MAT.stone);
+    plinth.position.y=0.17; plinth.receiveShadow=true; G.add(plinth);
+    G.traverse(function(o){ if(o.isMesh) o.receiveShadow=true; });
+    return G;
+  }
+  const MZ=316, MX=-24;
+  const MQ=buildMosque(MX,MZ);
+  MQ.rotation.y=Math.PI/2;      /* المدخل على +Z محلي = ناحية الشارع */
+  g.add(MQ);
+  addSolid(MX-8.5,MZ-11.5,MX+8.5,MZ+11.5);
   /* أكشاك بيضا قصاد الجامع */
   [[-12,306],[-12,312],[-12,318]].forEach(function(k){ kiosk(k[0],k[1],Math.PI/2,0xf3efe4,null).scale.set(0.8,0.8,0.8); });
   bin(-9,309,0x2f7a3a); bin(-9,315,0xb03a2e);
@@ -4565,7 +4798,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z25';
+const BUILD='20261231z27';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
