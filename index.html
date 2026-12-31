@@ -1624,7 +1624,7 @@ function buildClub(){
 
     /* ---- البوابة: نفس ملف gate.glb المعتمد، بحجمها الحقيقي ---- */
     const fl=new GLTFLoader(); fl.setMeshoptDecoder(MeshoptDecoder);
-    fl.load('models/club/gate.glb?b='+BUILD,function(gl){
+    if(window.__FRONTGATE!==false) fl.load('models/club/gate.glb?b='+BUILD,function(gl){
       const r=gl.scene;
       r.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
       r.scale.setScalar(FS);
@@ -1668,7 +1668,7 @@ function buildClub(){
 
     /* ---- مبنى النادي: موديل مبني عندنا، على أرض النادي ورا السور، بيبان من الشارع ---- */
     const cbLd=new GLTFLoader(); cbLd.setMeshoptDecoder(MeshoptDecoder);
-    cbLd.load('models/club/clubhouse.glb?b='+BUILD,function(gl){
+    if(window.__FRONTCLUB!==false) cbLd.load('models/club/clubhouse.glb?b='+BUILD,function(gl){
       const holder=new THREE.Group();
       const mm=gl.scene;
       mm.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
@@ -1689,21 +1689,21 @@ function buildClub(){
     const WALKERS=[];
     /* طول الراجل الطبيعي في عالم اللعبة: اللاعب نفسه متظبط على 2.83، فالحارس يمشي معاه */
     const GMODELH=1.903;            /* طول موديل الحارس قبل التكبير */
-    const GH=1.97;                  /* الطول النهائي في اللعبة — مقاس اللاعب نفسه 1.95-2.0 */
+    const GH=2.08;                  /* الطول النهائي في اللعبة — مقاس اللاعب نفسه 1.95-2.0 */
     const GBASE=GH/GMODELH;         /* معامل التكبير الأساسي */
     /* [x, z, اتجاه بالدرجات, معامل طول] — صف واقف على الرصيف في وش البوابة، بيواجه الشارع */
     const GSPOTS=[
-      [8.45, 3.6,-88,1.01],[8.45, 7.2,-92,0.98],[8.45,10.8,-90,1.02],[8.45,14.2,-94,1.00],
-      [8.45,18.6,-88,1.01],[8.45,22.2,-92,0.99],[8.45,26.0,-90,1.02]
+      [-5.6,269.5,0,1.00],
+      [-6.0,288.0,20,0.99],[6.5,290.0,-30,1.01],[-14.0,300.0,60,1.00],
+      [14.0,302.0,-60,0.98],[0.0,312.0,10,1.02],[-8.0,340.0,0,0.99],[8.0,345.0,180,1.00]
     ];
-    /* مشي: اتنين على الرصيف قدامه على طول، واتنين جوه النادي */
+    /* مشي: اتنين بيتحركوا عشوائي عند البوابة، وواحد جوه الساحة */
     const GROUTES=[
-      [[7.85, 3.0],[7.85,23.0]],
-      [[7.85,23.0],[7.85,3.0]],
-      [[13.5,16.0],[20.0,18.0],[20.5,30.0],[14.0,28.0]],
-      [[16.0,36.0],[12.0,40.0],[12.5,30.0],[17.0,31.0]]
+      [[-12.0,266.0],[-2.0,266.5],[-2.5,271.5],[-12.5,271.0]],
+      [[2.0,268.0],[7.0,272.0],[2.0,275.5],[-3.0,271.5]],
+      [[-6.0,296.0],[6.0,296.0],[6.0,306.0],[-6.0,306.0]]
     ];
-    const GPATROL=[[0,0.00],[1,0.42],[2,0.00],[2,0.55],[3,0.20]];
+    const GPATROL=[[0,0.00],[1,0.35],[2,0.10]];
     function putGuards(){
       if(!guardProto) return;
       const IDLE=guardProto.anims.idle, WALK=guardProto.anims.walk;
@@ -1768,7 +1768,7 @@ function buildClub(){
     function askGuards(){
       if(guardAsked) return; guardAsked=true;
       const gl3=new GLTFLoader(); gl3.setMeshoptDecoder(MeshoptDecoder);
-      gl3.load('models/people/security_guard_rigged.glb?b='+BUILD,function(gl){
+      gl3.load('models/people/guard_cos.glb?b='+BUILD,function(gl){
         const an={};
         (gl.animations||[]).forEach(function(a){ an[a.name]=a; });
         guardProto={scene:gl.scene, anims:an};
@@ -1778,7 +1778,7 @@ function buildClub(){
     const guardTick=setInterval(function(){
       try{
         if(typeof player!=='undefined' && player && player.position &&
-           Math.hypot(player.position.x-9, player.position.z-16)<70){
+           Math.hypot(player.position.x-0, player.position.z-273)<120){
           clearInterval(guardTick); askGuards();
         }
       }catch(e){}
@@ -4167,7 +4167,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231r';
+const BUILD='20261231s';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
