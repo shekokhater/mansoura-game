@@ -1423,17 +1423,19 @@ function buildStreet(){
       if(envT){ street.environment=envT; window.__ENVOK=1; }
     }catch(e){ window.__ENVERR=String(e); }
     try{
-      const pv=[];
+      const pv=[]; window.__PAVEMESHES=window.__PAVEMESHES||[];
       street.traverse(function(o){
         if(!o.isMesh||!o.material) return;
         const ms=Array.isArray(o.material)?o.material:[o.material];
+        let isPave=false;
         ms.forEach(function(m){
           if(!m) return;
           const k=(m.map&&m.map.userData&&m.map.userData.kind)||'';
           if(k==='cobble'||k==='pave'||k==='hex'){
-            m.roughness=0.26; m.metalness=0.12; m.envMapIntensity=1.8; m.needsUpdate=true; pv.push(m);
+            m.roughness=0.26; m.metalness=0.12; m.envMapIntensity=1.8; m.needsUpdate=true; pv.push(m); isPave=true;
           }
         });
+        if(isPave&&window.__PAVEMESHES.indexOf(o)<0) window.__PAVEMESHES.push(o);
       });
       window.__PAVEMATS=pv.length;
     }catch(e){ window.__PAVEERR=String(e); }
@@ -1448,6 +1450,56 @@ function buildStreet(){
         });
       });
     }catch(e){ window.__ENVERR=String(e); }
+    /* ---------- انعكاس المرايا: نسخ مقلوبة للحاجات الطويلة الثابتة تحت الرصيف ---------- */
+    try{
+      if(!window.__REFL && (window.__PAVEMESHES||[]).length>0){
+        window.__REFL=1;
+        const planeY=0.06;
+        const grp=new THREE.Group(); grp.name='wetRefl';
+        grp.scale.set(1,-1,1); grp.position.y=2*planeY;
+        street.add(grp);
+        const cands=[];
+        street.traverse(function(o){
+          if(!o.isMesh||o.isSkinnedMesh||!o.geometry||!o.material) return;
+          if(o.userData.refl) return;
+          if(o.name==='wetRefl') return;
+          let x=0,z=0;
+          try{ const e=o.matrixWorld.elements; x=e[12]; z=e[14]; }catch(e2){ return; }
+          if(Math.abs(x)>13||z<150||z>300) return;
+          const bb=new THREE.Box3().setFromObject(o);
+          const h=bb.max.y-bb.min.y;
+          if(!isFinite(h)||h<2.4) return;
+          if(bb.min.y>2.0) return;
+          cands.push({o:o,h:h,d:Math.hypot(x+6,z-215)});
+        });
+        cands.sort(function(a,b){ return a.d-b.d; });
+        const use=cands.slice(0,60);
+        const made=[];
+        let tris=0;
+        use.forEach(function(c){
+          const src=c.o;
+          let mm;
+          try{
+            mm=src.material.clone();
+            mm.transparent=true; mm.opacity=0.30; mm.depthWrite=false; mm.depthTest=false;
+            if(mm.color) mm.color.multiplyScalar(0.9);
+            if(mm.emissive) mm.emissive.multiplyScalar(0.55);
+            mm.side=THREE.DoubleSide;
+          }catch(e){ return; }
+          const m=new THREE.Mesh(src.geometry, mm);
+          m.matrixAutoUpdate=false;
+          m.matrix.copy(src.matrixWorld);
+          m.renderOrder=3; m.userData.refl=1; m.frustumCulled=false;
+          grp.add(m); made.push(m);
+          const g=src.geometry; const cnt=g.index?g.index.count:(g.attributes&&g.attributes.position?g.attributes.position.count:0);
+          tris+=cnt/3;
+        });
+        /* الرصيف شفاف شوية عشان الانعكاس يبان من وراه، والبلاط لسه باين */
+        let pn=0;
+        window.__REFLN=made.length; window.__REFLTRIS=Math.round(tris); window.__REFLPAVE=pn;
+        window.__REFLGRP=grp;
+      }
+    }catch(e){ window.__REFLERR=String(e); }
     try{
       if(!window.__NLIGHTS){
         window.__NLIGHTS=1; window.__STREAKS=window.__STREAKS||[];
@@ -4367,7 +4419,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z9';
+const BUILD='20261231z11';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
