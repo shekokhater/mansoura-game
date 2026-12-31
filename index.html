@@ -1716,7 +1716,7 @@ function buildClub(){
   const leaf=std({color:0x2c5f30,roughness:1,flatShading:true});
   const leaf2=std({color:0x3d7a3a,roughness:1,flatShading:true});
   const steel=std({color:0xd8dde3,roughness:0.4,metalness:0.6});
-  const barkM=std({map:tx('bark',2,2),color:0x9a7a52,roughness:0.95});
+  const barkM=std({map:tx('bark',2,2),color:0x6a5238,roughness:0.95});
   const W=0;
 
   function bx(w,h,d,m,x,y,z,cast){
@@ -1732,24 +1732,38 @@ function buildClub(){
     o.position.set(x,y===undefined?0.02:y,z); o.receiveShadow=true; g.add(o); return o;
   }
   function tree(x,z,s,kind){
-    const h=(kind==='palm'?5.2:4.2)*(s||1);
-    cy(0.16*(s||1),0.24*(s||1),h,barkM,x,h/2,z,7);
+    const S=(typeof s==='number'?s:1);
+    const h=(kind==='palm'?5.2:4.2)*S;
+    /* جذع بلون لحاء غامق (كان فاتح فبيبان عمود أبيض) + ميل بسيط */
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.15*S,0.27*S,h,10),barkM);
+    trunk.position.set(x,h/2,z); trunk.rotation.z=(Math.random()-0.5)*0.05;
+    trunk.castShadow=true; trunk.receiveShadow=true; g.add(trunk);
     if(kind==='palm'){
-      for(let i=0;i<7;i++){
-        const a=i/7*Math.PI*2;
-        const fr=new THREE.Mesh(new THREE.ConeGeometry(0.34*(s||1),2.4*(s||1),4),leaf);
-        fr.position.set(x+Math.cos(a)*0.9*(s||1),h+0.5*(s||1),z+Math.sin(a)*0.9*(s||1));
-        fr.rotation.set(Math.PI/2.3,a,0.5); fr.castShadow=true; fr.userData.foliage=1; g.add(fr);
+      for(let i=0;i<9;i++){
+        const a=i/9*Math.PI*2 + 0.2;
+        const L=2.6*S;
+        const fr=new THREE.Mesh(new THREE.ConeGeometry(0.30*S,L,4),i%2?leaf:leaf2);
+        fr.position.set(x+Math.cos(a)*L*0.42, h+0.62*S - (i%3)*0.12*S, z+Math.sin(a)*L*0.42);
+        fr.rotation.set(Math.PI/2.05,a,(i%2?0.62:0.48));
+        fr.scale.set(1,1,0.45);
+        fr.castShadow=true; fr.userData.foliage=1; g.add(fr);
         (window.__FOLIAGE=window.__FOLIAGE||[]).push(fr);
       }
       return;
     }
-    const c1=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5*(s||1),0),leaf);
-    c1.position.set(x,h+0.5*(s||1),z); c1.castShadow=true; c1.userData.foliage=1; g.add(c1);
-    (window.__FOLIAGE=window.__FOLIAGE||[]).push(c1);
-    const c2=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05*(s||1),0),leaf2);
-    c2.position.set(x+0.9*(s||1),h-0.15*(s||1),z-0.5*(s||1)); c2.castShadow=true; c2.userData.foliage=1; g.add(c2);
-    (window.__FOLIAGE=window.__FOLIAGE||[]).push(c2);
+    /* تاج من 4 كتل بأحجام مختلفة بدل كورة واحدة */
+    const blob=function(dx,dy,dz,r,m){
+      const c=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),m);
+      c.position.set(x+dx*S,h+dy*S,z+dz*S);
+      c.rotation.set(Math.random(),Math.random(),Math.random());
+      c.scale.set(1,0.86,1);
+      c.castShadow=true; c.userData.foliage=1; g.add(c);
+      (window.__FOLIAGE=window.__FOLIAGE||[]).push(c);
+    };
+    blob(0,0.55,0,1.35,leaf);
+    blob(0.95,-0.10,-0.45,1.00,leaf2);
+    blob(-0.85,-0.05,0.55,0.92,leaf2);
+    blob(0.15,1.25,0.20,0.88,leaf);
   }
   function lamp(x,z){
     cy(0.09,0.12,4.6,steel,x,2.3,z,6);
@@ -2208,11 +2222,10 @@ function buildClub(){
             const h=(cy-mn)/rng, dx=Math.abs(cxT-cx)/hw;
             let c;
             if(h<0.062) c=GPAL.black;                       /* جزمة */
-            else if(h<0.472) c=GPAL.navy;                   /* بنطلون */
-            else if(h<0.795){                               /* قميص + إيدين */
-              c = (dx>0.42 && h<0.575) ? GPAL.skin : GPAL.shirt;   /* كف وإيد مش كم */
-            }
-            else if(h<0.945) c=GPAL.skin;                   /* رقبة ووش */
+            else if(dx>0.50 && h<0.505) c=GPAL.skin;        /* كفوف الإيد بس */
+            else if(h<0.478) c=GPAL.navy;                   /* بنطلون */
+            else if(h<0.828) c=GPAL.shirt;                  /* كم لآخر الرسغ */
+            else if(h<0.968) c=GPAL.skin;                    /* رقبة ووش */
             else c=GPAL.black;                              /* كاب */
             if(!over[c]) over[c]=0; over[c]++;
             for(let k=0;k<3;k++){ const i=(t+k)*3; col[i]=c[0]/255; col[i+1]=c[1]/255; col[i+2]=c[2]/255; }
@@ -2223,6 +2236,28 @@ function buildClub(){
           const mat=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.87, metalness:0.0,
             side:THREE.DoubleSide, flatShading:false});
           if(Array.isArray(o.material)) o.material=[mat]; else o.material=mat;
+          /* باتش الخرم: نسخة داخلية أصغر 1.5% بنفس الألوان — الخرم الدقيق
+             في ميش السكان بيبان لون القماش بدل ما يبان أسود */
+          if(o.isSkinnedMesh){
+            try{
+              const gi=g.clone();
+              const pi=gi.attributes.position;
+              let my=0; for(let i=0;i<pi.count;i++) my+=pi.getY(i); my/=pi.count;
+              let mz=0; for(let i=0;i<pi.count;i++) mz+=pi.getZ(i); mz/=pi.count;
+              const K=0.985;
+              for(let i=0;i<pi.count;i++){
+                pi.setXYZ(i, cx+(pi.getX(i)-cx)*K, my+(pi.getY(i)-my)*K, mz+(pi.getZ(i)-mz)*K);
+              }
+              pi.needsUpdate=true;
+              const inner=new THREE.SkinnedMesh(gi, mat);
+              inner.name='__inner'; inner.castShadow=false; inner.receiveShadow=true;
+              inner.frustumCulled=false; inner.matrixAutoUpdate=false;
+              inner.matrix.copy(o.matrix); inner.matrixWorldNeedsUpdate=true;
+              inner.bind(o.skeleton, o.bindMatrix); inner.bindMode=o.bindMode;
+              if(o.parent) o.parent.add(inner);
+              window.__INNER=(window.__INNER||0)+1;
+            }catch(e){ window.__INNERERR=String(e); }
+          }
           window.__GUARDFLAT=(window.__GUARDFLAT||0)+1;
         });
       }catch(e){ window.__GUARDTEXERR=String(e); }
@@ -2713,7 +2748,7 @@ function buildClub(){
   addSolid(28,357,40,367);
   [[17,356],[22,356],[17,368],[22,368]].forEach(function(p){ parasol(p[0],p[1]); table(p[0],p[1]);
     wicker(p[0]-1.0,p[1],0.4); wicker(p[0]+1.0,p[1],-0.4); });
-  tree(15,372,'palm',1.0); tree(15,350,'palm',1.0);
+  tree(15,372,1.0,'palm'); tree(15,350,1.0,'palm');
 
   /* ---------- 8) برجولات الأطفال ---------- */
   ground(26,26,std({map:cTex('turf',8,8),color:0x86bd63,roughness:1}),-29,384,0.032);
@@ -4969,7 +5004,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z29';
+const BUILD='20261231z30';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
