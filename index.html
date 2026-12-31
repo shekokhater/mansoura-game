@@ -1652,6 +1652,7 @@ function buildClub(){
         c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
         g.add(c);
       });
+      try{ g.updateMatrixWorld(true); const gw=new THREE.Vector3(0,0,273.2).applyMatrix4(g.matrixWorld); window.__GATEW={x:gw.x,z:gw.z}; }catch(e){}
       window.__WALLOK=true;
     },undefined,function(e){ window.__WALLERR=String(e); });
 
@@ -1704,7 +1705,52 @@ function buildClub(){
       [[-6.0,296.0],[6.0,296.0],[6.0,306.0],[-6.0,306.0]]
     ];
     const GPATROL=[[0,0.00],[1,0.35]];
-    let lightProto=null;
+    let lightProto=null, shoeProto=null;
+    function addShoes(root){
+      if(!shoeProto||!root) return;
+      [[/leftfoot$/i,/lefttoebase$/i],[/rightfoot$/i,/righttoebase$/i]].forEach(function(pat){
+        let fb=null,tb=null;
+        root.traverse(function(o){ if(!o.isBone) return;
+          if(!fb&&pat[0].test(o.name)) fb=o;
+          if(!tb&&pat[1].test(o.name)) tb=o; });
+        if(!fb) return;
+        fb.updateWorldMatrix(true,false);
+        const aw=fb.getWorldPosition(new THREE.Vector3());
+        const tw=tb?tb.getWorldPosition(new THREE.Vector3()):aw.clone();
+        let f=tw.clone().sub(aw); if(f.lengthSq()<1e-9) f.set(0,0,1); f.normalize();
+        const up=new THREE.Vector3(0,1,0);
+        const r=new THREE.Vector3().crossVectors(up,f); if(r.lengthSq()<1e-6) r.set(1,0,0); r.normalize();
+        const u2=new THREE.Vector3().crossVectors(f,r).normalize();
+        const ws=new THREE.Vector3(); root.getWorldScale(ws); const sc=ws.x||1;
+        const sh=skClone(shoeProto);
+        sh.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=false; } });
+        const M=new THREE.Matrix4().makeBasis(r,u2,f);
+        M.scale(new THREE.Vector3(sc*0.92,sc*0.78,sc*0.96));
+        M.setPosition(aw.clone().addScaledVector(f,0.018*sc).addScaledVector(u2,-0.047*sc));
+        const inv=new THREE.Matrix4().copy(fb.matrixWorld).invert();
+        sh.matrixAutoUpdate=false;
+        sh.matrix.multiplyMatrices(inv,M);
+        fb.add(sh);
+        window.__SHOES=(window.__SHOES||0)+1;
+      });
+    }
+    function placeAtGate(){
+      try{
+        const g=guardGrp.children[0]; if(!g||!player) return;
+        try{ street.updateMatrixWorld(true); }catch(e2){}
+        const e=g.matrixWorld.elements;
+        const sx=e[12]+2.0, sz=e[14]-7.0;
+        window.__GATEPOS=[+sx.toFixed(1),+sz.toFixed(1)];
+        const d=Math.hypot((S.x||0)-sx,(S.z||0)-sz);
+        if(d>70){
+          player.position.set(sx,0,sz);
+          try{ yaw=Math.PI; }catch(e2){}
+          S.x=sx; S.z=sz;
+          try{ save(); }catch(e3){}
+          window.__MOVEDGATE=+d.toFixed(0);
+        }
+      }catch(e){ window.__GATEPOSERR=String(e); }
+    }
     function mkLight(c){
       if(!lightProto) return null;
       const lc=skClone(lightProto.scene);
@@ -1727,6 +1773,8 @@ function buildClub(){
         c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
         guardGrp.add(c);
         c.userData.light=mkLight(c);
+        addShoes(c);
+        if(c.userData.light) addShoes(c.userData.light);
         if(IDLE){ const mx=new THREE.AnimationMixer(c); const a=mx.clipAction(IDLE); a.play(); a.time=Math.random()*(IDLE.duration||1); npcMixers.push(mx);
           if(c.userData.light){ const lmx=new THREE.AnimationMixer(c.userData.light); const la=lmx.clipAction(lightProto.anims.idle||IDLE); la.play(); la.time=a.time; npcMixers.push(lmx); } }
       });
@@ -1740,6 +1788,8 @@ function buildClub(){
         c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
         guardGrp.add(c);
         const lc2=mkLight(c);
+        addShoes(c);
+        if(lc2) addShoes(lc2);
         if(WALK){ const mx=new THREE.AnimationMixer(c); const a=mx.clipAction(WALK); a.play(); a.timeScale=1.0; a.time=pl[1]*(WALK.duration||1); npcMixers.push(mx);
           if(lc2){ const lmx=new THREE.AnimationMixer(lc2); const la=lmx.clipAction(lightProto.anims.walk||WALK); la.play(); la.timeScale=1.0; la.time=a.time; npcMixers.push(lmx); } }
         WALKERS.push({o:c, light:lc2, route:route, i:1, sp:1.35, mx:null});
@@ -1799,7 +1849,17 @@ function buildClub(){
         gl4.load('models/people/security_guard_rigged_light.glb?b='+BUILD,function(g2){
           const an2={}; (g2.animations||[]).forEach(function(a){ an2[a.name]=a; });
           lightProto={scene:g2.scene, anims:an2};
-          putGuards();
+          const sl=new GLTFLoader(); sl.setMeshoptDecoder(MeshoptDecoder);
+          sl.load('models/people/shoe.glb?b='+BUILD,function(sg){
+            shoeProto=sg.scene;
+            try{ shoeProto.traverse(function(o){ if(!o.isMesh) return;
+              const nm=(o.name||'').toLowerCase();
+              const isSole=nm.indexOf('sole')>=0, isLace=nm.indexOf('lace')>=0;
+              o.material=new THREE.MeshStandardMaterial({color:isSole?0xe2caa0:(isLace?0xf6efdf:0x9c7a52),
+                roughness:isSole?0.68:(isLace?0.8:0.40), metalness:0.03});
+            }); }catch(e){}
+            putGuards(); setTimeout(placeAtGate,500);
+          },undefined,function(e){ window.__SHOEERR=String(e); putGuards(); setTimeout(placeAtGate,500); });
         },undefined,function(e){ window.__LIGHTERR=String(e); putGuards(); });
       },undefined,function(e){ window.__GUARDERR=String(e); });
     }
@@ -4195,7 +4255,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231y';
+const BUILD='20261231z';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -5971,6 +6031,8 @@ function startGame(){
   if(typeof setControlMode==='function') setControlMode(true);
   S.started=true;
   player.position.set(S.x,0,S.z);
+  try{ const GW=window.__GATEW; if(GW){ const _d=Math.hypot(S.x-GW.x,S.z-GW.z);
+        if(_d>70){ S.x=GW.x+2.0; S.z=GW.z-7.0; player.position.set(S.x,0,S.z); yaw=Math.PI; } } }catch(e){}
   tuk.position.set(S.x+1.5,0,S.z+0.6); tuk.rotation.y=0;
   camera.position.set(S.x,3,S.z-5.6);
   inTuk=false; tukSpeed=0; yaw=0.52;
