@@ -550,7 +550,7 @@ function labanTexture(){
   c.font='600 26px Cairo, sans-serif'; c.fillStyle='#a8d6ff'; c.fillText('أصل الحاجة',880,142); c.restore();
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; return t;
 }
-const traffic=[];
+const traffic=[]; try{ window.__TRAFFIC=traffic; }catch(e){}
 const SOLIDS=[];
 function addSolid(x1,z1,x2,z2){ SOLIDS.push({x1:Math.min(x1,x2),x2:Math.max(x1,x2),z1:Math.min(z1,z2),z2:Math.max(z1,z2)}); }
 
@@ -1788,13 +1788,14 @@ function buildClub(){
     const GSPOTS=[
       [-5.6,269.5,0,1.00],
       [-6.0,288.0,20,0.99],[6.5,290.0,-30,1.01],[-14.0,300.0,60,1.00],
-      [14.0,302.0,-60,0.98],[0.0,312.0,10,1.02],[-8.0,340.0,0,0.99],[8.0,345.0,180,1.00]
+      [14.0,302.0,-60,0.98],[6.9,312.0,10,1.02],[-8.0,340.0,0,0.99],[8.0,345.0,180,1.00]
     ];
     /* مشي: اتنين بيتحركوا عشوائي عند البوابة، وواحد جوه الساحة */
+    /* المسارات على الرصيف بس — الشارع من x=-4.8 لـ x=4.8 وممنوع يمشوا فيه */
     const GROUTES=[
-      [[-12.0,266.0],[-2.0,266.5],[-2.5,271.5],[-12.5,271.0]],
-      [[2.0,268.0],[7.0,272.0],[2.0,275.5],[-3.0,271.5]],
-      [[-6.0,296.0],[6.0,296.0],[6.0,306.0],[-6.0,306.0]]
+      [[-8.4,262.0],[-6.2,264.5],[-6.2,270.5],[-8.4,272.5]],
+      [[6.0,266.0],[7.4,269.0],[6.0,274.0],[7.4,271.0]],
+      [[-6.4,296.0],[-8.6,298.0],[-8.6,306.0],[-6.4,304.0]]
     ];
     const GPATROL=[[0,0.00],[1,0.35]];
     let lightProto=null, shoeProto=null;
@@ -4348,7 +4349,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z4';
+const BUILD='20261231z5';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -4672,6 +4673,20 @@ function updateTraffic(dt){
     const c=traffic[i]; let sp=c.sp;
     const gapZ=Math.abs(tuk.position.z-c.m.position.z), gapX=Math.abs(tuk.position.x-c.m.position.x);
     if(gapX<4.9&&gapZ<13) sp=0;
+    /* بلاش يعدّي على اللاعب: يقف لو اللاعب في طريقه */
+    try{
+      if(typeof player!=='undefined'&&player){
+        const pz=player.position.z, pxp=player.position.x;
+        const dzp=(pz-c.m.position.z)*c.dir;          /* موجب = اللاعب قدام العربية */
+        const dxp=Math.abs(pxp-c.m.position.x);
+        if(dxp<2.8&&dzp>0&&dzp<9.5) sp=0;
+      }
+    }catch(e){}
+    /* الكراب: العربية تفضل جوه الشارع، ما تنزلش على الرصيف */
+    try{
+      if(c.m.position.x>4.3) c.m.position.x=4.3;
+      if(c.m.position.x<-4.3) c.m.position.x=-4.3;
+    }catch(e){}
     c.m.position.z+=c.dir*sp*dt;
     if(c.dir>0&&c.m.position.z>288) c.m.position.z=-14;
     if(c.dir<0&&c.m.position.z<-14) c.m.position.z=288;
