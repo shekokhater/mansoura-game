@@ -1689,7 +1689,7 @@ function buildClub(){
     const WALKERS=[];
     /* طول الراجل الطبيعي في عالم اللعبة: اللاعب نفسه متظبط على 2.83، فالحارس يمشي معاه */
     const GMODELH=1.903;            /* طول موديل الحارس قبل التكبير */
-    const GH=2.20;                  /* الطول النهائي في اللعبة — مقاس اللاعب نفسه 1.95-2.0 */
+    const GH=2.66;                  /* الطول النهائي في اللعبة — مقاس اللاعب نفسه 1.95-2.0 */
     const GBASE=GH/GMODELH;         /* معامل التكبير الأساسي */
     /* [x, z, اتجاه بالدرجات, معامل طول] — صف واقف على الرصيف في وش البوابة، بيواجه الشارع */
     const GSPOTS=[
@@ -4187,7 +4187,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231v';
+const BUILD='20261231w';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
