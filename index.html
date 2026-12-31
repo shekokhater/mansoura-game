@@ -1376,11 +1376,43 @@ function buildStreet(){
   }
 
   /* ---------- شارع ديكور: أعمدة نور، كشك، إشارة ---------- */
+  const poleHeadMat=std({color:0xf6f4ec,emissive:0xffcf94,emissiveIntensity:0.06});
+  window.__POLEHEADMAT=poleHeadMat;
+  const POLEZ=[];
   for(let i=0;i<14;i++){ const zz=(i===1?44:10+i*22);
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,5.4,8),std({color:0x3f4550,roughness:0.6,metalness:0.4})); pole.position.set(8.6,2.7,zz); pole.castShadow=true; g.add(pole);
     const arm=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.1,0.1),std({color:0x3f4550})); arm.position.set(8.0,5.35,zz); g.add(arm);
-    const head=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.16,0.3),std({color:0xf6f4ec,emissive:0x222018})); head.position.set(7.5,5.3,zz); g.add(head);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.16,0.3),poleHeadMat); head.position.set(7.5,5.3,zz); g.add(head);
+    POLEZ.push(zz);
   }
+  /* هالة اللمبة + بركة نور على الأسفلت — انبعاث مش إضاءة حقيقية */
+  try{
+    const bulbMat=new THREE.MeshBasicMaterial({color:0xffe3b4,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
+    const bulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(0.26,10,8),bulbMat,POLEZ.length);
+    const poolCv=document.createElement('canvas'); poolCv.width=128; poolCv.height=128;
+    const pctx=poolCv.getContext('2d');
+    const pgr=pctx.createRadialGradient(64,64,2,64,64,64);
+    pgr.addColorStop(0,'rgba(255,224,160,0.80)'); pgr.addColorStop(0.40,'rgba(255,200,120,0.26)');
+    pgr.addColorStop(1,'rgba(255,190,110,0)');
+    pctx.fillStyle=pgr; pctx.fillRect(0,0,128,128);
+    const poolTex2=new THREE.CanvasTexture(poolCv);
+    poolTex2.wrapS=poolTex2.wrapT=THREE.ClampToEdgeWrapping;
+    poolTex2.wrapS=poolTex2.wrapT=THREE.ClampToEdgeWrapping;
+    const poolMat2=new THREE.MeshBasicMaterial({map:poolTex2,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+    const pools2=new THREE.InstancedMesh(new THREE.PlaneGeometry(7.5,7.5),poolMat2,POLEZ.length);
+    const M2=new THREE.Matrix4(), Q2=new THREE.Quaternion(), V2=new THREE.Vector3(), S2=new THREE.Vector3(1,1,1);
+    POLEZ.forEach(function(zz,i){
+      V2.set(7.5,5.28,zz); M2.compose(V2,Q2,S2); bulbs.setMatrixAt(i,M2);
+      Q2.setFromEuler(new THREE.Euler(-Math.PI/2,0,0));
+      V2.set(7.5,0.06,zz); M2.compose(V2,Q2,S2); pools2.setMatrixAt(i,M2);
+      Q2.identity();
+    });
+    bulbs.instanceMatrix.needsUpdate=true; pools2.instanceMatrix.needsUpdate=true;
+    bulbs.frustumCulled=pools2.frustumCulled=false;
+    g.add(bulbs); g.add(pools2);
+    window.__POLEBULBMAT=bulbMat; window.__POLEPOOLMAT=poolMat2;
+  }catch(e){ window.__POLEERR=String(e); }
   for(let i=0;i<3;i++){ const kz=64+i*72;
     const k=new THREE.Mesh(new THREE.BoxGeometry(2.3,2.2,2.5),std({color:0x2f6f9a,roughness:0.6})); k.position.set(7.5,1.1,kz); k.castShadow=true; g.add(k);
     const kr=new THREE.Mesh(new THREE.BoxGeometry(2.7,0.14,2.9),std({color:0xe6ddc9})); kr.position.set(7.5,2.25,kz); kr.castShadow=true; g.add(kr); }
@@ -1537,7 +1569,7 @@ function buildStreet(){
         gS.addColorStop(0.75,'rgba(255,170,100,0.12)'); gS.addColorStop(1,'rgba(255,160,90,0)');
         cS.fillStyle=gS; cS.fillRect(0,0,64,256);
         const stex=new THREE.CanvasTexture(cvS); stex.colorSpace=THREE.SRGBColorSpace;
-        [[-4.4,196],[-4.4,212],[-4.4,228],[-4.4,244],[-4.4,260]].forEach(function(pp){
+        [[-4.4,196],[-4.4,212],[-4.4,228],[-4.4,244],[-4.4,260],[-4.4,276],[-4.4,292]].forEach(function(pp){
           const x=pp[0], z=pp[1];
           const pl2=new THREE.PointLight(0xffc98a,0,30,2); pl2.position.set(x,4.6,z); street.add(pl2);
           window.__LAMPS.push(pl2);
@@ -1553,7 +1585,7 @@ function buildStreet(){
       const dayC=new THREE.Color(0xa9cbe6), duskC=new THREE.Color(0xd98a5a), nightC=new THREE.Color(0x0b1426);
       const sky=new THREE.Color();
       /* ================= نيون المدينة بالليل: لوحات مضيئة + بركة نور على الأرض ================= */
-      const NEON_ON=false;
+      const NEON_ON=true;
       if(NEON_ON&&!window.__NEON){
         try{
           window.__NEON=1;
@@ -1617,11 +1649,12 @@ function buildStreet(){
             }
           }catch(e){}
           L.sun.intensity=0.35+2.55*d; L.sun.color.setHex(d>0.55?0xfff1d6:0xffb887);
-          L.hemi.intensity=0.28+0.87*d; L.amb.intensity=0.10+0.18*d; L.fill.intensity=0.10+0.45*d;
-          renderer.toneMappingExposure=0.96+0.22*(1-d);
+          L.hemi.intensity=0.42+0.73*d; L.amb.intensity=0.17+0.11*d; L.fill.intensity=0.12+0.43*d;
+          renderer.toneMappingExposure=1.03+0.24*(1-d);
           (window.__LAMPS||[]).forEach(function(p){ p.intensity=1.2+7.0*(1-d); });
           (window.__STREAKS||[]).forEach(function(st){ if(st.material) st.material.opacity=0.62*(1-d); });
           (window.__ENVMATS||[]).forEach(function(m){ m.envMapIntensity=m.userData.envBase*(0.10+0.90*d); });
+          try{ if(window.__NIGHTKIT) window.__NIGHTKIT(1-d); }catch(e){ window.__NIGHTKITERR=String(e); }
           try{
             const NO=window.__NEONOBJ;
             if(NO){
@@ -2167,7 +2200,7 @@ function buildClub(){
        بيبان «مكسر». مش بنصلح الأطلس: بنستخدمه مرة واحدة كمرجع
        (ناخد متوسط لون كل مثلث) ونحوّله للون مسطّح من بالِت محددة،
        وبعدها التكسچر يتمسح خالص. المجسم نفسه زي ما هو. */
-    const GPAL={skin:[198,146,116], shirt:[9,14,27], navy:[5,8,15],
+    const GPAL={skin:[186,136,107],face:[170,121,94], shirt:[9,14,27], navy:[5,8,15],
                 black:[16,17,21], gold:[196,166,72], red:[176,46,46], grey:[70,80,100]};
     function guardClass(r,g,b){
       const lum=0.299*r+0.587*g+0.114*b;
@@ -2179,12 +2212,45 @@ function buildClub(){
       if(b>=r-4) return GPAL.navy;
       return GPAL.grey;
     }
+    /* ---- شارة الحارس: درع ذهبي على الصدر وباتش على الكم ---- */
+    function badgeTex(){
+      if(window.__BADGETEX) return window.__BADGETEX;
+      const c=document.createElement('canvas'); c.width=256; c.height=128;
+      const x=c.getContext('2d');
+      const shield=function(ox,fill){
+        x.beginPath();
+        x.moveTo(ox+64,10); x.lineTo(ox+120,30); x.lineTo(ox+120,68);
+        x.quadraticCurveTo(ox+120,104,ox+64,122);
+        x.quadraticCurveTo(ox+8,104,ox+8,68);
+        x.lineTo(ox+8,30); x.closePath();
+        x.fillStyle=fill; x.fill();
+      };
+      const star=function(cx0,cy0,r){
+        x.beginPath();
+        for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.44:r;
+          const px=cx0+Math.cos(a)*rr, py=cy0+Math.sin(a)*rr; if(i) x.lineTo(px,py); else x.moveTo(px,py); }
+        x.closePath(); x.fill();
+      };
+      /* اليسار: شارة الصدر */
+      shield(0,'#c9a227');
+      shield(0,'#b8912a');
+      x.save(); x.translate(0,0);
+      shield(4,'#0b1220'); x.restore();
+      x.fillStyle='#f0d47c'; star(64,60,22);
+      x.fillStyle='#0b1220'; star(64,60,9);
+      /* اليمين: باتش الكم */
+      x.beginPath(); x.arc(192,64,46,0,Math.PI*2); x.fillStyle='#b8912a'; x.fill();
+      x.beginPath(); x.arc(192,64,38,0,Math.PI*2); x.fillStyle='#0b1220'; x.fill();
+      x.fillStyle='#f0d47c'; star(192,64,18);
+      const t=new THREE.CanvasTexture(c); t.anisotropy=8;
+      window.__BADGETEX=t; return t;
+    }
     function flatPaintGuard(root){
       try{
         const cache={};
         root.traverse(function(o){
           if(!o.isMesh||!o.geometry||!o.material) return;
-          if(o.name==='upper'||o.name==='sole'||o.name==='lace') return;
+          if(o.name==='upper'||o.name==='sole'||o.name==='lace'||o.name==='__badge') return;
           const ms=Array.isArray(o.material)?o.material:[o.material];
           const src=ms[0]; if(!src) return;
           const tex=null; /* الأطلس اتشال بالكامل */
@@ -2215,19 +2281,44 @@ function buildClub(){
           for(let i=0;i<n;i++){ const y=pos.getY(i), x=pos.getX(i);
             if(y<mn)mn=y; if(y>mx)mx=y; if(x<mnx)mnx=x; if(x>mxx)mxx=x; }
           const rng=(mx-mn)||1, cx=(mnx+mxx)/2, hw=((mxx-mnx)/2)||1;
+          /* التقسيم بالعظام: كل مثلث بياخد لون العظمة اللي وزنها أكتر.
+             كده الكم بينزل لآخر الرسغ بالظبط، والكف بس هو اللي جلد */
+          const BONE=(o.skeleton&&o.skeleton.bones)?o.skeleton.bones.map(function(b){return (b.name||'').toLowerCase();}):null;
+          const si=g.attributes.skinIndex, sw=g.attributes.skinWeight;
           const over={};
           for(let t=0;t+2<n;t+=3){
             const cy=(pos.getY(t)+pos.getY(t+1)+pos.getY(t+2))/3;
             const cxT=(pos.getX(t)+pos.getX(t+1)+pos.getX(t+2))/3;
-            const h=(cy-mn)/rng, dx=Math.abs(cxT-cx)/hw;
-            let c;
-            if(h<0.062) c=GPAL.black;                       /* جزمة */
-            else if(dx>0.50 && h<0.505) c=GPAL.skin;        /* كفوف الإيد بس */
-            else if(h<0.478) c=GPAL.navy;                   /* بنطلون */
-            else if(h<0.828) c=GPAL.shirt;                  /* كم لآخر الرسغ */
-            else if(h<0.968) c=GPAL.skin;                    /* رقبة ووش */
-            else c=GPAL.black;                              /* كاب */
-            if(!over[c]) over[c]=0; over[c]++;
+            const h=(cy-mn)/rng;
+            let c=null;
+            if(BONE&&si&&sw){
+              let bi=-1,bw=-1;
+              for(let k2=0;k2<3;k2++){
+                const v=t+k2, idx=si.getComponent(v,0), wt=sw.getComponent(v,0);
+                if(wt>bw){ bw=wt; bi=idx; }
+              }
+              const bn=(bi>=0&&BONE[bi])?BONE[bi]:'';
+              if(bn.indexOf('hand')>=0) c=GPAL.skin;
+              else if(bn.indexOf('forearm')>=0) c=GPAL.shirt;
+              else if(bn.indexOf('arm')>=0) c=GPAL.shirt;
+              else if(bn.indexOf('shoulder')>=0) c=GPAL.shirt;
+              else if(bn.indexOf('neck')>=0) c=GPAL.face;
+              else if(bn.indexOf('head')>=0) c=(h>0.935?GPAL.black:GPAL.face);
+              else if(bn.indexOf('foot')>=0||bn.indexOf('toe')>=0) c=GPAL.black;
+              else if(bn.indexOf('leg')>=0) c=GPAL.navy;
+              else if(bn.indexOf('hips')>=0) c=GPAL.navy;
+              else if(bn.indexOf('spine')>=0) c=(h<0.462?GPAL.navy:GPAL.shirt);
+              if(c) over[bn]=(over[bn]||0)+1;
+            }
+            if(!c){
+              const dx=Math.abs(cxT-cx)/hw;
+              if(h<0.062) c=GPAL.black;
+              else if(dx>0.50 && h<0.505) c=GPAL.skin;
+              else if(h<0.478) c=GPAL.navy;
+              else if(h<0.828) c=GPAL.shirt;
+              else if(h<0.968) c=GPAL.skin;
+              else c=GPAL.black;
+            }
             for(let k=0;k<3;k++){ const i=(t+k)*3; col[i]=c[0]/255; col[i+1]=c[1]/255; col[i+2]=c[2]/255; }
           }
           window.__GUARDOVER=over;
@@ -2235,7 +2326,58 @@ function buildClub(){
           o.geometry=g;
           const mat=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.87, metalness:0.0,
             side:THREE.DoubleSide, flatShading:false});
+          /* النقط السودا الدقيقة على الكتفين والصدر كانت shadow acne من
+             الظل الذاتي للميش: الحارس مبقاش يستقبل ظله هو نفسه */
+          if(o.name==='guard'){ o.receiveShadow=false; }
           if(Array.isArray(o.material)) o.material=[mat]; else o.material=mat;
+          /* ---- الشارة: بلانتين مدموجين في جيومتري واحدة، معلّقين على عظمة
+             الضهر فبيتحركوا مع الجسم في الأنيميشن ---- */
+          if(o.isSkinnedMesh && o.name==='guard' && !o.userData.badge){
+            try{
+              const surfZ=function(bx,by,rad){
+                let best=null;
+                for(let i=0;i<n;i++){
+                  const vx=pos.getX(i), vy=pos.getY(i), vz=pos.getZ(i);
+                  if(Math.abs(vx-bx)<rad && Math.abs(vy-by)<rad){ if(best===null||vz>best) best=vz; }
+                }
+                return best;
+              };
+              const spots=[
+                {x:cx+0.075*rng, y:mn+0.700*rng, w:0.062*rng, h:0.076*rng, u0:0.0, u1:0.5}
+              ];
+              const verts=[], uvs=[], idx=[]; let vc=0;
+              spots.forEach(function(sp){
+                const z=surfZ(sp.x,sp.y,0.075*rng);
+                if(z===null) return;
+                const zz=z+0.0035*rng, hx=sp.w/2, hy=sp.h/2;
+                verts.push(sp.x-hx,sp.y-hy,zz, sp.x+hx,sp.y-hy,zz, sp.x+hx,sp.y+hy,zz, sp.x-hx,sp.y+hy,zz);
+                uvs.push(sp.u0,0, sp.u1,0, sp.u1,1, sp.u0,1);
+                idx.push(vc,vc+1,vc+2, vc,vc+2,vc+3); vc+=4;
+              });
+              if(vc===4){
+                const bg=new THREE.BufferGeometry();
+                bg.setAttribute('position', new THREE.Float32BufferAttribute(verts,3));
+                bg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs,2));
+                bg.setIndex(idx); bg.computeVertexNormals();
+                const bm=new THREE.MeshStandardMaterial({map:badgeTex(), transparent:true, alphaTest:0.4,
+                  roughness:0.42, metalness:0.2, side:THREE.DoubleSide,
+                  polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4});
+                const bmesh=new THREE.Mesh(bg,bm);
+                bmesh.name='__badge'; bmesh.frustumCulled=false; bmesh.castShadow=false; bmesh.receiveShadow=true;
+                let bone=null;
+                const BB=(o.skeleton&&o.skeleton.bones)?o.skeleton.bones:[];
+                for(let i=0;i<BB.length;i++){ if((BB[i].name||'').toLowerCase().indexOf('spine2')>=0){ bone=BB[i]; break; } }
+                if(!bone) for(let i=0;i<BB.length;i++){ if((BB[i].name||'').toLowerCase().indexOf('spine1')>=0){ bone=BB[i]; break; } }
+                if(bone){
+                  bone.updateWorldMatrix(true,false);
+                  bmesh.matrixAutoUpdate=false;
+                  bmesh.matrix.copy(bone.matrixWorld).invert();
+                  bone.add(bmesh);
+                  o.userData.badge=1; window.__BADGEOK=(window.__BADGEOK||0)+1;
+                } else { window.__BADGENOBONE=1; }
+              }
+            }catch(e){ window.__BADGEERR=String(e); }
+          }
           /* باتش الخرم: نسخة داخلية أصغر 1.5% بنفس الألوان — الخرم الدقيق
              في ميش السكان بيبان لون القماش بدل ما يبان أسود */
           if(o.isSkinnedMesh){
@@ -2244,12 +2386,16 @@ function buildClub(){
               const pi=gi.attributes.position;
               let my=0; for(let i=0;i<pi.count;i++) my+=pi.getY(i); my/=pi.count;
               let mz=0; for(let i=0;i<pi.count;i++) mz+=pi.getZ(i); mz/=pi.count;
-              const K=0.985;
+              const K=0.960;
               for(let i=0;i<pi.count;i++){
                 pi.setXYZ(i, cx+(pi.getX(i)-cx)*K, my+(pi.getY(i)-my)*K, mz+(pi.getZ(i)-mz)*K);
               }
               pi.needsUpdate=true;
-              const inner=new THREE.SkinnedMesh(gi, mat);
+              /* الخرم الدقيق بيبان أسود لأنه جوه في الضل: مادة الباتش
+                 الداخلي بقت فيها إضاءة ذاتية بلون القماش */
+              let imat=mat;
+              try{ imat=mat.clone(); imat.emissive=new THREE.Color(0x28344e); imat.emissiveIntensity=1.0; }catch(e){}
+              const inner=new THREE.SkinnedMesh(gi, imat);
               inner.name='__inner'; inner.castShadow=false; inner.receiveShadow=true;
               inner.frustumCulled=false; inner.matrixAutoUpdate=false;
               inner.matrix.copy(o.matrix); inner.matrixWorldNeedsUpdate=true;
@@ -2643,6 +2789,65 @@ function buildClub(){
   MQ.rotation.y=Math.PI/2;      /* المدخل على +Z محلي = ناحية الشارع */
   g.add(MQ);
   addSolid(MX-8.5,MZ-11.5,MX+8.5,MZ+11.5);
+  /* ---- إضاءة الجامع بالليل: 4 كشافات أرضية حقيقية على الواجهة (من غير
+     ظل) + 6 لمبات على حرف الصحن (انبعاث + بركة نور مزيّفة) ---- */
+  try{
+    const mLights=[], mPosts=[], mGlobes=[], mPools=[];
+    const fixMat=new THREE.MeshStandardMaterial({color:0x2b2d31,roughness:0.55,metalness:0.55});
+    const glowMat=new THREE.MeshBasicMaterial({color:0xffe3ae,toneMapped:false});
+    const poolTex=mTex(128,128,function(x,w,h){
+      const gg=x.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);
+      gg.addColorStop(0,'rgba(255,220,150,0.85)'); gg.addColorStop(0.45,'rgba(255,190,110,0.30)');
+      gg.addColorStop(1,'rgba(255,180,90,0)');
+      x.fillStyle=gg; x.fillRect(0,0,w,h);
+    });
+    poolTex.wrapS=poolTex.wrapT=THREE.ClampToEdgeWrapping;
+    const FZ=[307.5,313.5,319.5,325.5];
+    FZ.forEach(function(fz){
+      const sp=new THREE.SpotLight(0xffd9a0,0,34,0.70,0.62,1.2);
+      sp.position.set(-12.4,0.5,fz); sp.target.position.set(-17.4,5.6,fz);
+      sp.castShadow=false; street.add(sp); street.add(sp.target);
+      mLights.push(sp);
+      const body=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.21,0.44,10),fixMat);
+      body.position.set(-12.4,0.42,fz); body.rotation.z=-1.0; street.add(body);
+      const lens=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),glowMat);
+      lens.position.set(-12.62,0.62,fz); street.add(lens);
+    });
+    const NP=6;
+    const postGeo=new THREE.CylinderGeometry(0.055,0.075,2.3,8);
+    const posts=new THREE.InstancedMesh(postGeo,fixMat,NP);
+    const globeGeo=new THREE.SphereGeometry(0.17,10,8);
+    const globes=new THREE.InstancedMesh(globeGeo,glowMat,NP);
+    const poolGeo=new THREE.PlaneGeometry(2.6,2.6);
+    const poolMat=new THREE.MeshBasicMaterial({map:poolTex,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+    const pools=new THREE.InstancedMesh(poolGeo,poolMat,NP);
+    const MM=new THREE.Matrix4(), QQ=new THREE.Quaternion(), VV=new THREE.Vector3(), SS=new THREE.Vector3(1,1,1);
+    for(let i=0;i<NP;i++){
+      const pz=305+i*4.0;
+      VV.set(-14.2,1.15,pz); MM.compose(VV,QQ,SS); posts.setMatrixAt(i,MM);
+      VV.set(-14.2,2.36,pz); MM.compose(VV,QQ,SS); globes.setMatrixAt(i,MM);
+      QQ.setFromEuler(new THREE.Euler(-Math.PI/2,0,0));
+      VV.set(-14.2,0.05,pz); MM.compose(VV,QQ,SS); pools.setMatrixAt(i,MM);
+      QQ.identity();
+    }
+    posts.instanceMatrix.needsUpdate=true; globes.instanceMatrix.needsUpdate=true; pools.instanceMatrix.needsUpdate=true;
+    posts.frustumCulled=globes.frustumCulled=pools.frustumCulled=false;
+    posts.castShadow=true;
+    street.add(posts); street.add(globes); street.add(pools);
+    window.__MLIGHTS=mLights; window.__MPOOLMAT=poolMat; window.__MGLOBEMAT=glowMat;
+    window.__NIGHTKIT=function(n){
+      for(let i=0;i<mLights.length;i++) mLights[i].intensity=30.0*n;
+      if(window.__MPOOLMAT) window.__MPOOLMAT.opacity=0.42*n;
+      if(window.__POLEBULBMAT) window.__POLEBULBMAT.opacity=0.95*n;
+      if(window.__POLEPOOLMAT) window.__POLEPOOLMAT.opacity=0.50*n;
+      if(window.__POLEHEADMAT){ window.__POLEHEADMAT.emissiveIntensity=0.06+2.6*n; }
+      if(window.__SHOPWINMAT) window.__SHOPWINMAT.emissiveIntensity=0.04+1.9*n;
+      if(window.__MGLOBEMAT) window.__MGLOBEMAT.color.setRGB(0.45+0.55*n,0.40+0.50*n,0.28+0.42*n);
+      window.__MNIGHT=+n.toFixed(2);
+    };
+    if(typeof window.__skyTick==='function') window.__skyTick();
+  }catch(e){ window.__MNIGHTERR=String(e); }
   /* أكشاك بيضا قصاد الجامع */
   [[-12,306],[-12,312],[-12,318]].forEach(function(k){ kiosk(k[0],k[1],Math.PI/2,0xf3efe4,null).scale.set(0.8,0.8,0.8); });
   bin(-9,309,0x2f7a3a); bin(-9,315,0xb03a2e);
@@ -2667,6 +2872,9 @@ function buildClub(){
   [[7.2,348],[7.2,356],[7.2,364],[-7.2,344],[-7.2,362],[-7.2,336],[7.2,372]].forEach(function(s,i){
     const b=bx(3.0,3.4,5.0,std({color:[0x6a4a30,0x7b5a3a,0x5c4229][i%3],roughness:0.85}),s[0],1.7,s[1],true);
     bx(3.3,0.3,5.3,creamD,s[0],3.5,s[1],true);
+    if(!window.__SHOPWINMAT) window.__SHOPWINMAT=new THREE.MeshStandardMaterial({color:0x2a2118,emissive:0xffd9a0,emissiveIntensity:0.04,roughness:0.6});
+    const wq=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.5),window.__SHOPWINMAT);
+    wq.position.set(s[0]-(s[0]>0?1.53:-1.53),1.75,s[1]); wq.rotation.y=(s[0]>0?-1:1)*Math.PI/2; g.add(wq);
     const t=signTexture(['كافيه الجزيرة','سوبر ماركت','عصير','مطعم','كشك'][i%5],'#e9c777','');
     const sm=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.0),new THREE.MeshBasicMaterial({map:t}));
     sm.position.set(s[0]-(s[0]>0?1.55:-1.55),2.9,s[1]); sm.rotation.y=(s[0]>0?-1:1)*Math.PI/2; g.add(sm);
@@ -5004,7 +5212,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z30';
+const BUILD='20261231z31';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
