@@ -357,7 +357,7 @@ window.LABAN_PROD_TEX=["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import {clone as skClone} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
-import {mergeVertices} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
+import {mergeVertices, mergeGeometries} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js';
 import {EffectComposer} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -2615,6 +2615,7 @@ function buildClub(){
     bronze:new THREE.MeshStandardMaterial({color:0x8d6a33,metalness:0.95,roughness:0.3}),
     wood:new THREE.MeshStandardMaterial({map:texWood,color:0xb98a56,roughness:0.85}),
     glass:new THREE.MeshStandardMaterial({color:0x9fb6bd,metalness:0.55,roughness:0.12,transparent:true,opacity:0.42,envMapIntensity:1.6}),
+    winGlass:new THREE.MeshStandardMaterial({color:0x2f4450,metalness:0.62,roughness:0.14,envMapIntensity:1.7}),
     dark:new THREE.MeshStandardMaterial({color:0x2a2118,roughness:0.8}),
     metal:new THREE.MeshStandardMaterial({color:0x4a4f55,metalness:0.85,roughness:0.4}),
     red:new THREE.MeshStandardMaterial({color:0x8e2f2a,roughness:0.95}),
@@ -2687,7 +2688,7 @@ function buildClub(){
     const glassGeo=new THREE.PlaneGeometry(1.46,3.1);
     const louvGeo=new THREE.BoxGeometry(1.36,0.075,0.10);
     const frames=new THREE.InstancedMesh(frameGeo,MAT.stoneDark,winSpots.length);
-    const glasses=new THREE.InstancedMesh(glassGeo,MAT.dark,winSpots.length);
+    const glasses=new THREE.InstancedMesh(glassGeo,MAT.winGlass,winSpots.length);
     const louv=new THREE.InstancedMesh(louvGeo,MAT.wood,winSpots.length*8);
     const M4=new THREE.Matrix4(), Q4=new THREE.Quaternion(), E4=new THREE.Euler(), V4=new THREE.Vector3(), S4=new THREE.Vector3(1,1,1);
     let li=0;
@@ -2703,6 +2704,82 @@ function buildClub(){
     });
     frames.instanceMatrix.needsUpdate=true; glasses.instanceMatrix.needsUpdate=true; louv.instanceMatrix.needsUpdate=true;
     frames.castShadow=true; G.add(frames); G.add(glasses); G.add(louv);
+    /* ===== تفصيل الجناب والضهر: مش مستطيل سادة ===== */
+    try{
+      /* قاعدة حجر غامقة بارزة (دادو) حوالين الأربع واجهات */
+      const dadH=1.15, dadP=0.22;
+      [[0,D/2+dadP/2,W+dadP*2,dadP],[0,-(D/2+dadP/2),W+dadP*2,dadP],
+       [W/2+dadP/2,0,dadP,D+dadP*2],[-(W/2+dadP/2),0,dadP,D+dadP*2]].forEach(function(q){
+        const m=new THREE.Mesh(new THREE.BoxGeometry(q[2],dadH,q[3]),MAT.stoneDark);
+        m.position.set(q[0],dadH/2,q[1]); m.castShadow=true; m.receiveShadow=true; G.add(m);
+      });
+      /* شطفة فاتحة فوق الدادو */
+      [[0,D/2+0.15,W+0.34,0.30],[0,-(D/2+0.15),W+0.34,0.30],
+       [W/2+0.15,0,0.30,D+0.34],[-(W/2+0.15),0,0.30,D+0.34]].forEach(function(q){
+        const m=new THREE.Mesh(new THREE.BoxGeometry(q[2],0.16,q[3]),MAT.stone);
+        m.position.set(q[0],dadH+0.06,q[1]); m.castShadow=true; m.receiveShadow=true; G.add(m);
+      });
+      /* شريط أفقي فاصل بين الدورين */
+      const scY=4.66, scH=0.28, scP=0.26;
+      [[0,D/2+scP/2,W+scP*2,scP],[0,-(D/2+scP/2),W+scP*2,scP],
+       [W/2+scP/2,0,scP,D+scP*2],[-(W/2+scP/2),0,scP,D+scP*2]].forEach(function(q){
+        const m=new THREE.Mesh(new THREE.BoxGeometry(q[2],scH,q[3]),MAT.stoneDark);
+        m.position.set(q[0],scY,q[1]); m.castShadow=true; m.receiveShadow=true; G.add(m);
+      });
+      /* دعامات رأسية بين فتحات الشبابيك */
+      const pilList=[];
+      [-1,1].forEach(function(sz){
+        [-6.9,-2.3,2.3,6.9].forEach(function(px){ pilList.push([px,sz*(D/2+0.13),0.60,0.26]); });
+        [-4.6,0,4.6].forEach(function(pz){ pilList.push([sz*(W/2+0.13),pz,0.26,0.60]); });
+      });
+      const pil=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),MAT.stone,pilList.length);
+      pilList.forEach(function(q,i){
+        M4.makeScale(q[2],H-0.6,q[3]); M4.setPosition(q[0],(H-0.6)/2+0.30,q[1]); pil.setMatrixAt(i,M4);
+      });
+      pil.instanceMatrix.needsUpdate=true; pil.castShadow=true; pil.receiveShadow=true; G.add(pil);
+      /* أعتاب غايرة: إطار حجر بارز 30 سم حوالين كل فتحة، فالفتحة تبقى جوه مش لازقة */
+      const rev=new THREE.InstancedMesh(archFrameGeo(2.36,3.90,0.24,0.30),MAT.stone,winSpots.length);
+      winSpots.forEach(function(w,i){
+        const sc=w.h/3.4, nx=Math.sin(w.ry), nz=Math.cos(w.ry);
+        E4.set(0,w.ry,0); Q4.setFromEuler(E4); S4.set(1,sc,1);
+        V4.set(w.x+nx*0.17,w.y-0.20,w.z+nz*0.17); M4.compose(V4,Q4,S4); rev.setMatrixAt(i,M4);
+      });
+      rev.instanceMatrix.needsUpdate=true; rev.castShadow=true; rev.receiveShadow=true; G.add(rev);
+      /* عتب حجر فاتح تحت كل شباك */
+      const sill=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),MAT.stone,winSpots.length);
+      winSpots.forEach(function(w,i){
+        const nx=Math.sin(w.ry), nz=Math.cos(w.ry);
+        E4.set(0,w.ry,0); Q4.setFromEuler(E4); S4.set(1,1,1);
+        V4.set(w.x+nx*0.20,w.y-0.28,w.z+nz*0.20); M4.compose(V4,Q4,S4);
+        M4.scale(new THREE.Vector3(2.24,0.16,0.42));
+        M4.setPosition(w.x+nx*0.20,w.y-0.28,w.z+nz*0.20);
+        sill.setMatrixAt(i,M4);
+      });
+      sill.instanceMatrix.needsUpdate=true; sill.castShadow=true; sill.receiveShadow=true; G.add(sill);
+      /* شرفات السطح (merlons) على حرف السقف */
+      const merl=[];
+      const mxn=Math.round((W+0.9)/1.15), mzn=Math.round((D+0.9)/1.15);
+      for(let i=0;i<mxn;i++){ const t=-W/2-0.45+(W+0.9)*(i+0.5)/mxn; merl.push([t,D/2+0.45,0]); merl.push([t,-D/2-0.45,0]); }
+      for(let i=0;i<mzn;i++){ const t=-D/2-0.45+(D+0.9)*(i+0.5)/mzn; merl.push([W/2+0.45,t,1]); merl.push([-W/2-0.45,t,1]); }
+      const mer=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),MAT.stone,merl.length);
+      merl.forEach(function(q,i){
+        M4.makeScale(q[2]?0.44:0.52,0.66,q[2]?0.52:0.44); M4.setPosition(q[0],H+0.34,q[1]); mer.setMatrixAt(i,M4);
+      });
+      mer.instanceMatrix.needsUpdate=true; mer.castShadow=true; G.add(mer);
+      /* شريط شبابيك صغير مخرّم (قمرية) تحت الكرنيش العلوي — تفصيل حجري */
+      const qm=[];
+      [-1,1].forEach(function(sz){
+        for(let i=0;i<9;i++){ const t=-8.0+i*2.0; qm.push([t,sz*(D/2+0.12),0]); }
+        for(let i=0;i<6;i++){ const t=-5.0+i*2.0; qm.push([sz*(W/2+0.12),t,1]); }
+      });
+      const qmesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32,0.32,0.18,14),MAT.stoneDark,qm.length);
+      qm.forEach(function(q,i){
+        E4.set(q[2]?0:Math.PI/2,0,q[2]?Math.PI/2:0); Q4.setFromEuler(E4); S4.set(1,1,1);
+        V4.set(q[0],H-0.85,q[1]); M4.compose(V4,Q4,S4); qmesh.setMatrixAt(i,M4);
+      });
+      qmesh.instanceMatrix.needsUpdate=true; G.add(qmesh);
+      window.__FACADEDETAIL=1;
+    }catch(e){ window.__FACADEERR=String(e); }
     /* الطبل التراكوتا + حلقتين حجر + فتحات مقوّسة + كشافات */
     const drumR=8.15, drumH=2.5, drumY=H+drumH/2;
     const drum=new THREE.Mesh(new THREE.CylinderGeometry(drumR,drumR,drumH,56,1,true),MAT.terra);
@@ -3263,22 +3340,42 @@ function buildClub(){
       /* طبقة تانية أعلى شوية بتقفل أي خط نظر للسما بين الحلقة والطبل */
       const seal=new THREE.Mesh(coveGeo,new THREE.MeshStandardMaterial({color:0xf3e7c4,roughness:0.95,side:THREE.DoubleSide}));
       seal.position.y=fy+wallH+0.10; G.add(seal);
-      /* --- الطبل من جوه + صف شبابيك مضيء --- */
-      const inR=openR+0.05, inDrumH=1.9;
+      /* --- الطبل من جوه + صف شبابيك مضيء بيبان من أرض الصالة --- */
+      const inR=openR+0.05, inDrumH=2.60;
       const inDrum=new THREE.Mesh(new THREE.CylinderGeometry(inR,inR,inDrumH,44,1,true),
         new THREE.MeshStandardMaterial({color:0xf6ecd0,roughness:0.95,side:THREE.DoubleSide}));
       inDrum.position.y=fy+wallH-0.42+inDrumH/2; G.add(inDrum);
-      const winMat=new THREE.MeshBasicMaterial({color:0xffd28a,toneMapped:false});
-      const winGeo=new THREE.PlaneGeometry(0.92,1.66);
-      const winN=24, wins=new THREE.InstancedMesh(winGeo,winMat,winN);
+      /* تكسية خشب تحت الشبابيك بيفصلها عن الكوڤ */
+      const dado2=new THREE.Mesh(new THREE.CylinderGeometry(inR-0.03,inR-0.03,0.55,44,1,true),
+        new THREE.MeshStandardMaterial({color:0xd8c49a,roughness:0.9,side:THREE.DoubleSide}));
+      dado2.position.y=fy+wallH-0.42+0.30; G.add(dado2);
+      /* قماش الشباك: قوس بنور دافي متدرّج + قضبان */
+      const winCv=document.createElement('canvas'); winCv.width=64; winCv.height=128;
+      const wg=winCv.getContext('2d');
+      const wgr=wg.createLinearGradient(0,0,0,128);
+      wgr.addColorStop(0,'#fffdf4'); wgr.addColorStop(0.40,'#ffe9bb'); wgr.addColorStop(1,'#f6c078');
+      wg.fillStyle=wgr; wg.fillRect(0,0,64,128);
+      wg.fillStyle='rgba(150,110,50,0.45)';
+      wg.fillRect(0,58,64,4); wg.fillRect(30,0,4,128); wg.fillRect(0,96,64,3);
+      const winTex=new THREE.CanvasTexture(winCv); winTex.colorSpace=THREE.SRGBColorSpace; winTex.anisotropy=MAXA;
+      const winMat=new THREE.MeshBasicMaterial({map:winTex,toneMapped:false,side:THREE.DoubleSide});
+      const winGeo=new THREE.PlaneGeometry(1.10,1.98);
+      const winN=20, wins=new THREE.InstancedMesh(winGeo,winMat,winN);
+      /* إطار حجر بارز حوالين كل شباك من ناحية الصالة */
+      const winF=new THREE.InstancedMesh(archFrameGeo(1.36,2.30,0.11,0.16),
+        new THREE.MeshStandardMaterial({color:0xefe2c2,roughness:0.9}),winN);
       const WM=new THREE.Matrix4(), WQ=new THREE.Quaternion(), WV=new THREE.Vector3(), WS=new THREE.Vector3(1,1,1);
+      const wyBase=fy+wallH-0.42, wyC=wyBase+inDrumH*0.46;
       for(let i=0;i<winN;i++){
-        const a=i/winN*Math.PI*2;
-        WQ.setFromEuler(new THREE.Euler(0,-a+Math.PI/2,0));
-        WV.set(Math.cos(a)*(inR-0.55), fy+wallH-0.42+inDrumH*0.30, Math.sin(a)*(inR-0.55));
-        WM.compose(WV,WQ,WS); wins.setMatrixAt(i,WM);
+        const a=i/winN*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+        /* الوش للداخل: النورمال بيبص لمركز الصالة */
+        WQ.setFromEuler(new THREE.Euler(0,-a-Math.PI/2,0));
+        WV.set(ca*(inR-0.07), wyC, sa*(inR-0.07)); WM.compose(WV,WQ,WS); wins.setMatrixAt(i,WM);
+        WV.set(ca*(inR-0.12), wyC-1.18, sa*(inR-0.12)); WM.compose(WV,WQ,WS); winF.setMatrixAt(i,WM);
       }
-      wins.instanceMatrix.needsUpdate=true; wins.frustumCulled=false; G.add(wins);
+      wins.instanceMatrix.needsUpdate=true; winF.instanceMatrix.needsUpdate=true;
+      wins.frustumCulled=false; winF.frustumCulled=false;
+      G.add(wins); G.add(winF);
       /* نور دافي بيسقط من الشبابيك على الطبل — باندر additive خفيف، عشان الشبابيك تتحس من الأرض */
       try{
         const spCv=document.createElement('canvas'); spCv.width=4; spCv.height=64;
@@ -3286,9 +3383,9 @@ function buildClub(){
         sg.addColorStop(0,'rgba(255,206,140,0.55)'); sg.addColorStop(0.55,'rgba(255,196,120,0.22)'); sg.addColorStop(1,'rgba(255,190,110,0)');
         sc2.fillStyle=sg; sc2.fillRect(0,0,4,64);
         const spT=new THREE.CanvasTexture(spCv); spT.colorSpace=THREE.SRGBColorSpace;
-        const band=new THREE.Mesh(new THREE.CylinderGeometry(inR-0.20,inR-0.20,inDrumH*0.70,44,1,true),
-          new THREE.MeshBasicMaterial({map:spT,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,opacity:0.55}));
-        band.position.y=fy+wallH-0.42+inDrumH*0.34-inDrumH*0.35; band.renderOrder=2; G.add(band);
+        const band=new THREE.Mesh(new THREE.CylinderGeometry(inR-0.16,inR-0.16,1.28,44,1,true),
+          new THREE.MeshBasicMaterial({map:spT,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,opacity:0.70}));
+        band.position.y=fy+wallH-0.42+0.66; band.renderOrder=2; G.add(band);
       }catch(e){}
       /* --- القبة من جوه (كريمي) --- */
       const inProf=[];
@@ -3496,16 +3593,17 @@ function buildClub(){
       x.fillStyle=gg; x.fillRect(0,0,w,h);
     });
     poolTex.wrapS=poolTex.wrapT=THREE.ClampToEdgeWrapping;
-    const FZ=[307.5,313.5,319.5,325.5];
+    /* الكشافات على رجل الحيطة نفسها (مش في نص الممشى قصاد الباب) */
+    const FZ=[307.5,313.5,322.0,326.0];
     FZ.forEach(function(fz){
       const sp=new THREE.SpotLight(0xffd9a0,0,34,0.70,0.62,1.2);
-      sp.position.set(-12.4,0.5,fz); sp.target.position.set(-17.4,5.6,fz);
+      sp.position.set(-15.5,0.55,fz); sp.target.position.set(-17.3,6.2,fz);
       sp.castShadow=false; street.add(sp); street.add(sp.target);
       mLights.push(sp);
-      const body=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.21,0.44,10),fixMat);
-      body.position.set(-12.4,0.42,fz); body.rotation.z=-1.0; street.add(body);
-      const lens=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),glowMat);
-      lens.position.set(-12.62,0.62,fz); street.add(lens);
+      const body=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.16,0.34,10),fixMat);
+      body.position.set(-15.5,0.55,fz); body.rotation.z=0.95; street.add(body);
+      const lens=new THREE.Mesh(new THREE.SphereGeometry(0.09,10,8),glowMat);
+      lens.position.set(-15.34,0.72,fz); street.add(lens);
     });
     const NP=6;
     const postGeo=new THREE.CylinderGeometry(0.055,0.075,2.3,8);
@@ -5940,7 +6038,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z38';
+const BUILD='20270101z39';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -7115,7 +7213,7 @@ function camFollow(dt){
     }
   }catch(e){}
   try{ window.__CAM=camera; window.__SCENE=street; if(window.__photo){ var ph=window.__photo; camera.position.set(ph.x,ph.y,ph.z); if(ph.fov){ camera.fov=ph.fov; camera.updateProjectionMatrix(); } camera.lookAt(ph.tx,ph.ty,ph.tz); } }catch(e){}
-  try{ window.__PLAYER=player; window.__CAM=camera; window.__INTRUK=!!inTuk; }catch(e){}
+  try{ window.__PLAYER=player; window.__CAM=camera; window.__INTRUK=!!inTuk; window.__R=renderer; }catch(e){}
   /* ===== بلوم خفيف على الفوانيس + موشن بلور على السرعات العالية ===== */
   const __PT0=performance.now();
   if(PERFMODE) renderer.info.reset();
@@ -7824,6 +7922,103 @@ function boot(){
   if(/auto/.test(q)){ setTimeout(startGame,300); if(/inside/.test(q)) setTimeout(enterPlace,1200); }
 }
 document.addEventListener('DOMContentLoaded',boot);
+
+/* ===== دمج الميشات الثابتة (تقليل draw calls) ===== */
+(function(){
+  if(location.search.indexOf('nomerge')>=0) return;
+  const EXNAME=/car|cars|tuk|npc|guard|player|mark|arrow|fan|ball|door|hinge|wheel|taxi|toktok|bag|hand|head|body|arm|leg/i;
+  let cand=null, snap=null;
+  function collect(){
+    cand=[]; snap=new Map();
+    try{
+      street.traverse(function(o){
+        if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh) return;
+        if(o.morphTargetInfluences&&o.morphTargetInfluences.length) return;
+        if(!o.visible) return;
+        const m=o.material;
+        if(!m||Array.isArray(m)) return;
+        if(m.transparent||m.depthWrite===false||m.blending!==THREE.NormalBlending) return;
+        const g=o.geometry; if(!g||!g.attributes||!g.attributes.position) return;
+        if(g.attributes.position.count>20000) return;
+        let q=o, bad=false;
+        while(q&&q!==street){ if(q.name&&EXNAME.test(q.name)){ bad=true; break; } if(q.userData&&q.userData.anim){ bad=true; break; } q=q.parent; }
+        if(bad) return;
+        o.updateWorldMatrix(true,false);
+        cand.push(o); snap.set(o,o.matrixWorld.clone());
+      });
+    }catch(e){ window.__MERGEERR=String(e); }
+  }
+  function doMerge(){
+    try{
+      const byMat=new Map();
+      for(let i=0;i<cand.length;i++){
+        const o=cand[i], s0=snap.get(o);
+        if(!o.parent) continue;
+        if(!o.matrixWorld.equals(s0)) continue;      /* اتحرك → سيبه */
+        const mm0=o.material;
+        const wx=o.matrixWorld.elements[12], wz=o.matrixWorld.elements[14];
+        const cell=Math.floor(wx/22)+','+Math.floor(wz/22);
+        const k=cell+'#'+mm0.type+'|'+mm0.color.getHexString()+'|'+mm0.roughness+'|'+mm0.metalness+'|'+
+          (mm0.map?mm0.map.uuid:'-')+'|'+(mm0.emissive?mm0.emissive.getHexString():'-')+'|'+
+          (mm0.emissiveIntensity||0)+'|'+(mm0.envMapIntensity||0)+'|'+mm0.side+'|'+
+          (mm0.vertexColors?1:0)+'|'+((mm0.normalMap&&mm0.normalMap.uuid)||'-')+'|'+((mm0.emissiveMap&&mm0.emissiveMap.uuid)||'-');
+        let arr=byMat.get(k); if(!arr){ arr=[]; byMat.set(k,arr); }
+        arr.push(o);
+      }
+      let mergedMeshes=0, removed=0, before=0;
+      byMat.forEach(function(list){
+        if(list.length<3) return;
+        before+=list.length;
+        const mat=list[0].material;
+        const cast=list[0].castShadow;
+        let geos=[], vc=0;
+        function flush(){
+          if(!geos.length) return;
+          let g=null;
+          try{ g=mergeGeometries(geos,false); }catch(e){ window.__MERGEERR=String(e); g=null; }
+          if(g){
+            g.computeBoundingSphere();
+            const mm=new THREE.Mesh(g,mat);
+            mm.castShadow=cast; mm.receiveShadow=true; mm.matrixAutoUpdate=false;
+            street.add(mm); mergedMeshes++;
+          }
+          for(let i=0;i<geos.length;i++){ try{ geos[i].dispose(); }catch(e){} }
+          geos=[]; vc=0;
+        }
+        for(let i=0;i<list.length;i++){
+          const o=list[i];
+          let g=null;
+          try{ g=o.geometry.clone(); }catch(e){ continue; }
+          const A=g.attributes;
+          for(const nm in A){ if(nm!=='position'&&nm!=='normal'&&nm!=='uv') g.deleteAttribute(nm); }
+          if(!g.attributes.normal) g.computeVertexNormals();
+          if(!g.attributes.uv){
+            const n=g.attributes.position.count;
+            g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(n*2),2));
+          }
+          if(!g.index){
+            const n=g.attributes.position.count;
+            const idx=(n>65535)?new Uint32Array(n):new Uint16Array(n);
+            for(let j=0;j<n;j++) idx[j]=j;
+            g.setIndex(new THREE.BufferAttribute(idx,1));
+          }
+          g.clearGroups();
+          g.applyMatrix4(o.matrixWorld);
+          vc+=g.attributes.position.count;
+          geos.push(g);
+          if(vc>45000) flush();
+        }
+        flush();
+        for(let i=0;i<list.length;i++){ const o=list[i]; if(o.parent){ o.parent.remove(o); removed++; } }
+      });
+      let meshes=0, insts=0;
+      street.traverse(function(o){ if(o.isInstancedMesh) insts++; else if(o.isMesh) meshes++; });
+      window.__MERGE={cand:cand.length,groups:before,mergedInto:mergedMeshes,removed:removed,meshes:meshes,inst:insts};
+    }catch(e){ window.__MERGEERR=String(e); }
+  }
+  setTimeout(collect,4200);
+  setTimeout(doMerge,7000);
+})();
 
 </script>
 <!--GAME-END-->
