@@ -1494,12 +1494,15 @@ function buildStreet(){
           /* اللوحات اللامعة (يافطات/صناديق نور) تتخفّت أكتر بكتير من الأعمدة،
              والتلاشي بالمسافة تحت الرصيف عن طريق ألفا الفيرتكس */
           const isPanel=!!(src.material&&src.material.isMeshBasicMaterial)||(c.hw>1.2&&c.hw<=2.4);
-          mm.opacity=isPanel?0.10:0.30;
+          /* الأعمدة الرفيعة تخفّ خالص، والطول بيتناسب مع طول المصدر:
+             بولارد قصير = وميض قصير، عمود نور طويل = خط طويل */
+          mm.opacity=isPanel?0.08:0.10;
+          try{ if(mm.color) mm.color.multiplyScalar(0.72); if(mm.emissive) mm.emissive.multiplyScalar(0.35); }catch(e3){}
           const geo=src.geometry;
           /* تلاشي ناعم بالبكسل حسب العمق تحت الرصيف: ألفا الفيرتكس ما بتعملش تدرّج
              على المكعبات (24 رأس) فالنسخة كانت بتطلع مستطيل حاد */
           try{
-            const fadeDepth=Math.max(0.6, c.h*(isPanel?1.0:0.75));
+            const fadeDepth=Math.max(0.35, c.h*(isPanel?0.9:0.5));
             mm.onBeforeCompile=function(sh){
               sh.uniforms.uFBot={value:planeY};
               sh.uniforms.uFDepth={value:fadeDepth};
@@ -4442,7 +4445,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z14';
+const BUILD='20261231z15';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
