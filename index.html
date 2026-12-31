@@ -1404,7 +1404,7 @@ function buildStreet(){
   [[0xd83b3b,5.0],[0xe8c34a,4.6],[0x53c46a,4.2]].forEach(function(c2){ const l=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),new THREE.MeshStandardMaterial({color:c2[0],emissive:c2[0],emissiveIntensity:0.6})); l.position.set(4.7,c2[1],30.24); g.add(l); });
 
   /* ---------- الإضاءة والشمس ---------- */
-  street.add(new THREE.HemisphereLight(0xcfe6ff,0x9d8f74,1.15));
+  const hemiL=new THREE.HemisphereLight(0xcfe6ff,0x9d8f74,1.15); street.add(hemiL);
   const ambL=new THREE.AmbientLight(0xffffff,0.28); street.add(ambL); try{ window.__AMB=ambL; }catch(e){}
   const sun=new THREE.DirectionalLight(0xfff1d6,2.6);
   sun.position.set(-22,34,18); sun.castShadow=true;
@@ -1414,6 +1414,98 @@ function buildStreet(){
   street.add(sun); street.add(sun.target);
   street.userData.sun=sun;
   const fill=new THREE.DirectionalLight(0xbcd6ff,0.55); fill.position.set(14,10,-12); street.add(fill);
+  street.userData.lights={hemi:hemiL,amb:ambL,sun:sun,fill:fill};
+  /* ---------- ضوء وشكل: بيئة + رصيف لامع + لون سما حسب الساعة ---------- */
+  window.__LAMPS=window.__LAMPS||[];
+  window.__lightPass=function(){
+    try{
+      const envT=buildEnv();
+      if(envT){ street.environment=envT; window.__ENVOK=1; }
+    }catch(e){ window.__ENVERR=String(e); }
+    try{
+      const pv=[];
+      street.traverse(function(o){
+        if(!o.isMesh||!o.material) return;
+        const ms=Array.isArray(o.material)?o.material:[o.material];
+        ms.forEach(function(m){
+          if(!m) return;
+          const k=(m.map&&m.map.userData&&m.map.userData.kind)||'';
+          if(k==='cobble'||k==='pave'||k==='hex'){
+            m.roughness=0.26; m.metalness=0.12; m.envMapIntensity=1.8; m.needsUpdate=true; pv.push(m);
+          }
+        });
+      });
+      window.__PAVEMATS=pv.length;
+    }catch(e){ window.__PAVEERR=String(e); }
+    try{
+      if(!window.__ENVMATS) window.__ENVMATS=[];
+      street.traverse(function(o){
+        if(!o.isMesh||!o.material) return;
+        const ms=Array.isArray(o.material)?o.material:[o.material];
+        ms.forEach(function(m){
+          if(!m||!m.isMeshStandardMaterial) return;
+          if(m.userData.envBase==null){ m.userData.envBase=(m.envMapIntensity==null?1:m.envMapIntensity); window.__ENVMATS.push(m); }
+        });
+      });
+    }catch(e){ window.__ENVERR=String(e); }
+    try{
+      if(!window.__NLIGHTS){
+        window.__NLIGHTS=1; window.__STREAKS=window.__STREAKS||[];
+        const cvS=document.createElement('canvas'); cvS.width=64; cvS.height=256;
+        const cS=cvS.getContext('2d');
+        const gS=cS.createLinearGradient(0,0,0,256);
+        gS.addColorStop(0,'rgba(255,214,150,0.95)'); gS.addColorStop(0.35,'rgba(255,190,120,0.45)');
+        gS.addColorStop(0.75,'rgba(255,170,100,0.12)'); gS.addColorStop(1,'rgba(255,160,90,0)');
+        cS.fillStyle=gS; cS.fillRect(0,0,64,256);
+        const stex=new THREE.CanvasTexture(cvS); stex.colorSpace=THREE.SRGBColorSpace;
+        [[-4.4,196],[-4.4,212],[-4.4,228],[-4.4,244],[-4.4,260]].forEach(function(pp){
+          const x=pp[0], z=pp[1];
+          const pl2=new THREE.PointLight(0xffc98a,0,30,2); pl2.position.set(x,4.6,z); street.add(pl2);
+          window.__LAMPS.push(pl2);
+          const sm=new THREE.MeshBasicMaterial({map:stex,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,side:THREE.DoubleSide});
+          const st=new THREE.Mesh(new THREE.PlaneGeometry(1.9,10),sm);
+          st.rotation.x=-Math.PI/2; st.position.set(x,0.055,z+2.2); st.renderOrder=2;
+          street.add(st); window.__STREAKS.push(st);
+        });
+        window.__NIGHTS=window.__LAMPS.length;
+      }
+    }catch(e){ window.__NIGHTERR=String(e); }
+    try{
+      const dayC=new THREE.Color(0xa9cbe6), duskC=new THREE.Color(0xd98a5a), nightC=new THREE.Color(0x0b1426);
+      const sky=new THREE.Color();
+      window.__skyTick=function(){
+        try{
+          const mm=(window.__HOUROVERRIDE!=null)?window.__HOUROVERRIDE:((typeof S!=='undefined'&&S)?S.minutes:720);
+          let d;
+          if(mm<300) d=0; else if(mm<420) d=(mm-300)/120; else if(mm<1020) d=1;
+          else if(mm<1140) d=1-(mm-1020)/120; else d=0;
+          d=Math.max(0,Math.min(1,d));
+          const L=street.userData.lights; if(!L) return;
+          if(d<0.5) sky.copy(nightC).lerp(duskC,d*2); else sky.copy(duskC).lerp(dayC,(d-0.5)*2);
+          if(street.background&&street.background.isColor) street.background.copy(sky);
+          if(street.fog&&street.fog.color) street.fog.color.copy(sky);
+          try{
+            if(skyDome&&skyDome.material&&skyDome.material.color){
+              const tint=new THREE.Color(1,1,1).lerp(new THREE.Color(0x141d33),1-d);
+              skyDome.material.color.copy(tint);
+            }
+          }catch(e){}
+          L.sun.intensity=0.35+2.55*d; L.sun.color.setHex(d>0.55?0xfff1d6:0xffb887);
+          L.hemi.intensity=0.28+0.87*d; L.amb.intensity=0.10+0.18*d; L.fill.intensity=0.10+0.45*d;
+          renderer.toneMappingExposure=0.96+0.22*(1-d);
+          (window.__LAMPS||[]).forEach(function(p){ p.intensity=1.2+7.0*(1-d); });
+          (window.__STREAKS||[]).forEach(function(st){ if(st.material) st.material.opacity=0.62*(1-d); });
+          (window.__ENVMATS||[]).forEach(function(m){ m.envMapIntensity=m.userData.envBase*(0.10+0.90*d); });
+          window.__SKYD=+d.toFixed(2);
+        }catch(e){ window.__SKYERR=String(e); }
+      };
+      window.__setHour=function(m){ try{ window.__HOUROVERRIDE=m; window.__skyTick(); return window.__SKYD; }catch(e){ return 'err'; } };
+      window.__skyInfo=function(){ try{ const L=street.userData.lights; return {bg:street.background&&street.background.isColor?'#'+street.background.getHexString():'tex', fog:street.fog?'#'+street.fog.color.getHexString():'none', sun:+L.sun.intensity.toFixed(2), hemi:+L.hemi.intensity.toFixed(2), exp:+renderer.toneMappingExposure.toFixed(2), lamps:(window.__LAMPS||[]).map(function(p){return +p.intensity.toFixed(1);})}; }catch(e){ return String(e); } };
+      window.__skyTick();
+      setInterval(window.__skyTick,1500);
+    }catch(e){ window.__SKYERR=String(e); }
+  };
+  [1200,5000,9000,14000].forEach(function(ms){ setTimeout(function(){ try{ window.__lightPass(); }catch(e){ window.__LPASSERR=String(e); } },ms); });
   return g;
 }
 
@@ -1459,7 +1551,7 @@ function cTex(kind,rx,ry){
     for(let i=0;i<1600;i++){ c.fillStyle='rgba(0,0,0,'+(Math.random()*0.06).toFixed(3)+')'; c.fillRect(Math.random()*128,Math.random()*128,2,2); }
   }
   const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping;
-  t.repeat.set(rx||1,ry||1); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  t.repeat.set(rx||1,ry||1); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; t.userData.kind=kind; return t;
 }
 let NET_TEX=null;
 function netTex(){
@@ -1940,7 +2032,7 @@ function buildClub(){
   bin(-9,309,0x2f7a3a); bin(-9,315,0xb03a2e);
 
   /* ---------- 4) الشارع الداخلي (كوبلستون) ---------- */
-  ground(16,52,std({map:cTex('cobble',6,20),color:0xb6b0a2,roughness:0.95}),0,357,0.035);
+  ground(16,52,std({map:cTex('cobble',6,20),color:0xc3bdae,roughness:0.28,metalness:0.10,envMapIntensity:1.7}),0,357,0.035);
   /* كشك LIKE الأسود */
   const likeK=kiosk(9.5,340,-Math.PI/2,0x22262b,'LIKE');
   /* عربية أكل وردي بعجلات */
@@ -4172,7 +4264,7 @@ function buildMashaya(){
   glow.instanceMatrix.needsUpdate=true; G.add(glow);
   /* two cheap warm point lights on the promenade (phone budget) */
   [70,230].forEach(function(lz){
-    const pl=new THREE.PointLight(0xffb066,1.5,34,2); pl.position.set(XW-3,LOW+2.4,lz); G.add(pl);
+    const pl=new THREE.PointLight(0xffb066,1.5,34,2); pl.position.set(XW-3,LOW+2.4,lz); G.add(pl); (window.__LAMPS=window.__LAMPS||[]).push(pl);
   });
 
   /* ---- the Nile ---- */
@@ -4256,7 +4348,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z3';
+const BUILD='20261231z4';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
