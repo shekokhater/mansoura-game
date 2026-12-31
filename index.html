@@ -1567,7 +1567,11 @@ function buildClub(){
   }
 
   /* ---------- أرضية النادي (تراب/بلاط) ---------- */
-  ground(200,320,std({map:cTex('pave',60,90),color:0xd8d2c2,roughness:0.95}),0,352,0.0);
+  /* أرض النادي مقسومة ناحية الشارع: مفيش بلاط تحت الأسفلت خالص (كان بيحصل زفايتينج) */
+  const clubGroundM=std({map:cTex('pave',60,90),color:0xd8d2c2,roughness:0.95});
+  ground(95,320,clubGroundM,-52.4,352,0.0);      /* غرب الشارع */
+  ground(95,320,clubGroundM, 52.4,352,0.0);      /* شرق الشارع */
+  ground(9.8,197,clubGroundM, 0,413.5,0.0);      /* آخر الشارع بعد ما الأسفلت بيخلص */
 
   /* ---------- 1) السور والبوابة ---------- */
   const GZ=273.2;
@@ -4163,7 +4167,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231p';
+const BUILD='20261231q';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
