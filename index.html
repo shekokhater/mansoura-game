@@ -1042,12 +1042,14 @@ function buildStreet(){
 
   /* ---------- النوادي على النيل ---------- */
   const CLUBS=[
-    {name:'نادي جزيرة الورد',z:34,w:36,neon:'#2e8b57'},
+    /* نادي جزيرة الورد بقى له بوابة حقيقية على النيل قصاد ب لبن — شوف CLUB_FRONT تحت */
+    {name:'',z:34,w:0,neon:'#2e8b57',skip:true},
     {name:'نادي الشرطة',z:104,w:32,neon:'#2f6f9a'},
     {name:'نادي النيل',z:172,w:34,neon:'#b8860b'},
     {name:'نادي الحوار',z:246,w:32,neon:'#8e44ad'}
   ];
   CLUBS.forEach(function(c){
+    if(c.skip) return;
     const cx=10.4, gz=c.z+c.w/2, gw=7.5;
     [[c.z, gz-gw/2-c.z],[gz+gw/2, c.z+c.w-(gz+gw/2)]].forEach(function(seg){
       if(seg[1]<=0.4)return;
@@ -1074,7 +1076,7 @@ function buildStreet(){
 
   /* ---------- نخل ---------- */
   const frondMat=std({color:0x4f7f43,roughness:0.9});
-  for(let i=0;i<20;i++){ const zz=8+i*15;
+  for(let i=0;i<20;i++){ const zz=8+i*15; if(zz>19&&zz<47) continue; /* مش قدام بوابة النادي */
     const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.26,4.0,7),std({color:0x8a6b45,roughness:0.95})); tr.position.set(8.2,2.0,zz); tr.castShadow=true; g.add(tr);
     for(let f=0;f<6;f++){
       const a=f*Math.PI/3;
@@ -1373,7 +1375,7 @@ function buildStreet(){
   }
 
   /* ---------- شارع ديكور: أعمدة نور، كشك، إشارة ---------- */
-  for(let i=0;i<14;i++){ const zz=10+i*22;
+  for(let i=0;i<14;i++){ const zz=(i===1?44:10+i*22);
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,5.4,8),std({color:0x3f4550,roughness:0.6,metalness:0.4})); pole.position.set(8.6,2.7,zz); pole.castShadow=true; g.add(pole);
     const arm=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.1,0.1),std({color:0x3f4550})); arm.position.set(8.0,5.35,zz); g.add(arm);
     const head=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.16,0.3),std({color:0xf6f4ec,emissive:0x222018})); head.position.set(7.5,5.3,zz); g.add(head);
@@ -1591,12 +1593,188 @@ function buildClub(){
       if(!o.isMesh) return;
       const b=new THREE.Box3().setFromObject(o); const c=new THREE.Vector3(); b.getCenter(c);
       const ax=Math.abs(c.x), sy=b.max.y-b.min.y;
-      if(ax>1.5 && ax<4.3 && sy<5.5 && Math.abs(c.z)<6.2) o.visible=false;
+      /* نخفي بس الحاجات اللي على مستوى المشي (شبك/بوابات) في فتحتين الدخول */
+      if(ax>1.5 && ax<4.3 && sy<4.0 && b.min.y<1.2 && Math.abs(c.z)<6.2) o.visible=false;
     });
     g.add(r);
     window.__GATELOADED=true; window.__GATEBOX=r;
   },undefined,function(e){ window.__GATEERR=String(e); });
   addSolid(-6.8,GZ-1.2,-4.7,GZ+1.2);
+
+  /* ================= واجهة نادي جزيرة الورد على النيل، قصاد فرع ب لبن =================
+     النادي في الحقيقة على كورنيش النيل/المشاية السفلية، وب لبن قصاده على ناحية الشارع.
+     البوابة بحجمها الحقيقي، وراها أرض النادي، وعلى شمالها سور حجري وسياج حديد بيدخل على بوابة المشي. */
+  (function(){
+    const FZ=33;              /* قصاد ب لبن (فرعها z 23.9..41.9 — نصها 32.9) */
+    const FS=0.78;            /* البوابة بمقاسها الحقيقي: ٨.٣ م عالي */
+    const FX=16.58;           /* مركز البوابة — وشها على x 10.3 */
+    const Z0C=8, Z1C=45;      /* حدود أرض النادي */
+    /* ---- أرض النادي: رصيف عالي من الكورنيش لحد النيل ---- */
+    ground(14.6,Z1C-Z0C,std({map:cTex('pave',9,20),color:0xd7d1c0,roughness:0.93}),
+           17.1,(Z0C+Z1C)/2,0.05);
+    /* ---- حافة النيل الحجرية + كوبينج ---- */
+    bx(1.0,5.4,Z1C-Z0C,std({map:cTex('concrete',3,20),color:0xc6bda6,roughness:0.94}),
+       24.6,-2.6,(Z0C+Z1C)/2,true);
+    bx(1.25,0.16,Z1C-Z0C,cream,24.6,0.13,(Z0C+Z1C)/2,true);
+
+    /* ---- البوابة: نفس ملف gate.glb المعتمد، بحجمها الحقيقي ---- */
+    const fl=new GLTFLoader(); fl.setMeshoptDecoder(MeshoptDecoder);
+    fl.load('gate.glb?b='+BUILD,function(gl){
+      const r=gl.scene;
+      r.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+      r.scale.setScalar(FS);
+      r.position.set(FX,0,FZ);
+      r.rotation.y=Math.PI/2;
+      r.name='clubFrontGate';
+      r.traverse(function(o){
+        if(!o.isMesh) return;
+        const b=new THREE.Box3().setFromObject(o); const c=new THREE.Vector3(); b.getCenter(c);
+        const az=Math.abs(c.z-FZ), sy=b.max.y-b.min.y;
+        const wid=Math.max(b.max.x-b.min.x, b.max.z-b.min.z);
+        if(sy<0.3 && wid>15) { o.visible=false; return; }   /* بلاطة الأرض المدفونة في الموديل — أرضنا هي الأرض */
+        if(az>1.3 && az<4.0 && sy<3.6 && b.min.y<1.1) o.visible=false;   /* فتحة المشي */
+      });
+      g.add(r);
+      window.__CLUBFRONT=true;
+    },undefined,function(e){ window.__CLUBFRONTERR=String(e); });
+
+    /* ---- السور الحجري: وحدات ٤ م على خط الواجهة، شمال البوابة ---- */
+    const wl=new GLTFLoader(); wl.setMeshoptDecoder(MeshoptDecoder);
+    wl.load('models/club/club_wall.glb?b='+BUILD,function(gl){
+      [9,13,17,21].forEach(function(wz){
+        const c=gl.scene.clone(true);
+        c.position.set(10.5,0,wz); c.rotation.y=Math.PI/2;
+        c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+        g.add(c);
+      });
+      window.__WALLOK=true;
+    },undefined,function(e){ window.__WALLERR=String(e); });
+
+    /* ---- السياج الأسود: من أول الشارع على مدخل المشي جنب البوابة ---- */
+    const rl=new GLTFLoader(); rl.setMeshoptDecoder(MeshoptDecoder);
+    rl.load('models/club/club_rail.glb?b='+BUILD,function(gl){
+      [8.4,10.8,13.2,15.6,18.0,20.4].forEach(function(rz){
+        const c=gl.scene.clone(true);
+        c.position.set(9.75,0,rz); c.rotation.y=Math.PI/2;
+        c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+        g.add(c);
+      });
+      window.__RAILOK=true;
+    },undefined,function(e){ window.__RAILERR=String(e); });
+
+    /* ---- السيكيوريتي: موديل الحارس نفسه مربوط بهيكل — بيمشي وبيقف ---- */
+    const guardGrp=new THREE.Group(); guardGrp.name='clubGuards'; g.add(guardGrp);
+    let guardProto=null, guardAsked=false;
+    const WALKERS=[];
+    const GSPOTS=[
+      [10.0,9.5,-96,0.93],[10.0,13.0,-88,0.91],[10.0,16.6,-94,0.94],[10.0,20.0,-84,0.92],
+      [10.0,22.6,-90,0.93],[11.3,23.6,-118,0.90],
+      [10.0,29.6,-92,0.92],[11.1,30.6,-140,0.94],[10.2,32.0,-86,0.91],
+      [12.6,26.0,150,0.93],[12.4,39.0,-60,0.92],[13.6,34.6,-160,0.90],
+      [11.9,19.4,120,0.91],[14.2,30.2,-20,0.94],[13.0,22.4,96,0.92],
+      [16.2,17.0,40,0.93],[16.0,43.5,-140,0.91]
+    ];
+    const GROUTES=[
+      [[13.0,14.0],[20.0,17.0],[21.5,27.0],[15.0,31.0],[12.5,22.0]],
+      [[18.0,38.0],[13.5,41.0],[11.5,33.0],[17.0,30.0]],
+      [[14.0,20.0],[19.5,22.5],[19.0,36.0],[12.0,38.0]],
+      [[16.0,12.5],[21.0,13.5],[21.0,20.0],[16.0,19.0]]
+    ];
+    const GPATROL=[[0,0.00],[0,0.35],[0,0.70],[1,0.00],[1,0.50],[2,0.00],[2,0.45],[3,0.20],[3,0.70]];
+    function putGuards(){
+      if(!guardProto) return;
+      const IDLE=guardProto.anims.idle, WALK=guardProto.anims.walk;
+      GSPOTS.forEach(function(q){
+        const c=skClone(guardProto.scene);
+        c.scale.setScalar(q[3]);
+        const bb=new THREE.Box3().setFromObject(c);
+        c.position.set(q[0], -bb.min.y+0.05, q[1]);
+        c.rotation.y=q[2]*Math.PI/180;
+        c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+        guardGrp.add(c);
+        if(IDLE){ const mx=new THREE.AnimationMixer(c); const a=mx.clipAction(IDLE); a.play(); a.time=Math.random()*(IDLE.duration||1); npcMixers.push(mx); }
+      });
+      window.__GUARDSOK=GSPOTS.length;
+      GPATROL.forEach(function(pl){
+        const route=GROUTES[pl[0]];
+        const c=skClone(guardProto.scene);
+        c.scale.setScalar(0.93);
+        const bb=new THREE.Box3().setFromObject(c);
+        c.position.set(route[0][0], -bb.min.y+0.03, route[0][1]);
+        c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+        guardGrp.add(c);
+        if(WALK){ const mx=new THREE.AnimationMixer(c); const a=mx.clipAction(WALK); a.play(); a.timeScale=1.0; a.time=pl[1]*(WALK.duration||1); npcMixers.push(mx); }
+        WALKERS.push({o:c, route:route, i:1, sp:1.02});
+      });
+      window.__WALKERS=WALKERS.length;
+      window.__GWMIX=npcMixers;
+      window.__GW={walkers:WALKERS, grp:guardGrp};
+    }
+    function gwTick(now){
+      const dt=Math.min(0.05,(now-(gwTick._l||now))/1000); gwTick._l=now;
+      for(let k=0;k<WALKERS.length;k++){
+        const w=WALKERS[k], wp=w.route[w.i], p=w.o.position;
+        const dx=wp[0]-p.x, dz=wp[1]-p.z, d=Math.hypot(dx,dz);
+        if(d<0.40){ w.i=(w.i+1)%w.route.length; continue; }
+        const vx=dx/d*w.sp*dt, vz=dz/d*w.sp*dt;
+        p.x+=vx; p.z+=vz;
+        const tgt=Math.atan2(vx,vz);
+        let cur=w.o.rotation.y, dif=tgt-cur;
+        while(dif>Math.PI) dif-=2*Math.PI;
+        while(dif<-Math.PI) dif+=2*Math.PI;
+        w.o.rotation.y=cur+dif*Math.min(1,dt*5.0);
+      }
+      if((gwTick._n=(gwTick._n||0)+1)%45===0){
+        try{
+          const pp=(typeof player!=='undefined'&&player)?player.position:null;
+          const px=pp?pp.x:10, pz=pp?pp.z:33;
+          guardGrp.children.forEach(function(o){
+            const dx=o.position.x-px, dz=o.position.z-pz;
+            const near=(dx*dx+dz*dz)<(26*26);
+            o.traverse(function(m){ if(m.isMesh) m.castShadow=near; });
+          });
+        }catch(e){}
+      }
+      requestAnimationFrame(gwTick);
+    }
+    requestAnimationFrame(gwTick);
+    function askGuards(){
+      if(guardAsked) return; guardAsked=true;
+      const gl3=new GLTFLoader(); gl3.setMeshoptDecoder(MeshoptDecoder);
+      gl3.load('models/people/security_guard_rigged_light.glb?b='+BUILD,function(gl){
+        const an={};
+        (gl.animations||[]).forEach(function(a){ an[a.name]=a; });
+        guardProto={scene:gl.scene, anims:an};
+        putGuards();
+      },undefined,function(e){ window.__GUARDERR=String(e); });
+    }
+    const guardTick=setInterval(function(){
+      try{
+        if(typeof player!=='undefined' && player && player.position &&
+           Math.hypot(player.position.x-10, player.position.z-33)<85){
+          clearInterval(guardTick); askGuards();
+        }
+      }catch(e){}
+    },900);
+    setTimeout(function(){ clearInterval(guardTick); askGuards(); },15000);
+
+
+    /* ---- زرع جوه النادي ---- */
+    tree(22.6,12.0,1.0,'palm'); tree(22.6,41.0,0.95,'palm'); tree(21.0,15.5,0.85,'tree');
+    tree(21.0,38.0,0.85,'tree');
+
+    /* ---- أعمدة النور السودا: من أول الشارع على خط النادي ---- */
+    const pl=new GLTFLoader(); pl.setMeshoptDecoder(MeshoptDecoder);
+    pl.load('models/club/lamp_post.glb?b='+BUILD,function(gl){
+      [8,16,46,54].forEach(function(lz){
+        const c=gl.scene.clone(true);
+        c.position.set(9.2,0,lz); c.rotation.y=Math.PI/2; c.scale.setScalar(0.82);
+        c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; } });
+        g.add(c);
+      });
+      window.__POSTSOK=true;
+    },undefined,function(e){ window.__POSTSERR=String(e); });
+  })();
   addSolid(4.7,GZ-1.2,6.8,GZ+1.2);
   /* كشك الأمن */
   const guard=kiosk(7.6,GZ+3.0,-Math.PI/2,0xf0ece0,null);
@@ -3835,10 +4013,15 @@ function buildMashaya(){
   const face=new THREE.Mesh(new THREE.BoxGeometry(0.7,3.5,LEN),stone);
   face.position.set(XR-0.35,LOW+1.75,ZC); face.castShadow=true; face.receiveShadow=true; G.add(face);
   /* road-side parapet on top of the embankment */
-  const parap=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.0,LEN),stone);
-  parap.position.set(XR,0.5,ZC); parap.castShadow=true; parap.receiveShadow=true; G.add(parap);
-  const cap=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.12,LEN),std({color:0xe9e0c8,roughness:0.85}));
-  cap.position.set(XR,1.06,ZC); G.add(cap);
+  /* الكورنيش بيتقطع عند واجهة نادي جزيرة الورد (z 8..45) عشان مدخل النادي يبقى مفتوح على الشارع */
+  const capM=std({color:0xe9e0c8,roughness:0.85});
+  [[Z0,8],[45,Z0+LEN]].forEach(function(sp){
+    const L=sp[1]-sp[0], cz=(sp[0]+sp[1])/2;
+    const parap=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.0,L),stone);
+    parap.position.set(XR,0.5,cz); parap.castShadow=true; parap.receiveShadow=true; G.add(parap);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.12,L),capM);
+    cap.position.set(XR,1.06,cz); G.add(cap);
+  });
 
   /* ---- stairs from the road down to the promenade ---- */
   const stepMat=std({map:tx('concrete',2,2),color:0xd2c9b2,roughness:0.93});
@@ -3957,7 +4140,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231l';
+const BUILD='20261231m';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
