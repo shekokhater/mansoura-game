@@ -1410,7 +1410,7 @@ function buildStreet(){
   sun.position.set(-22,34,18); sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
   const sc=sun.shadow.camera; sc.left=-15; sc.right=15; sc.top=15; sc.bottom=-15; sc.near=1; sc.far=120;
-  sun.shadow.bias=-0.0012; sun.shadow.normalBias=0.03;
+  sun.shadow.bias=-0.00035; sun.shadow.normalBias=0.085;
   street.add(sun); street.add(sun.target);
   street.userData.sun=sun;
   const fill=new THREE.DirectionalLight(0xbcd6ff,0.55); fill.position.set(14,10,-12); street.add(fill);
@@ -1992,6 +1992,39 @@ function buildClub(){
         }
       }catch(e){ window.__GATEPOSERR=String(e); }
     }
+    /* ---------- قشرة داخلية للحارس ----------
+       الموديل جاي من السكانر بقشرة فيها شقوق/خرم، وده اللي بيبان
+       «مكسر» لما تقرب. بنعمل نسخة من نفس الجسم مزحزحة لجوه 2 سم
+       ومقلوبة (BackSide) بلون القماش، فالخرم يتقفل والشكل يفضل كامل
+       من غير ما نلمس الجيومتري ولا نفقد الكاب والشارات. */
+    function addShell(c){
+      if(window.__SHELLS_ON!==true) return null;
+      try{
+        let sk=null; c.traverse(function(o){ if(!sk&&o.isSkinnedMesh) sk=o; });
+        if(!sk||!sk.geometry) return null;
+        const g=sk.geometry.clone();
+        let pos=g.attributes.position, nor=g.attributes.normal;
+        if(!nor){ try{ g.computeVertexNormals(); }catch(e){} nor=g.attributes.normal; }
+        if(!nor) return null;
+        const OFF=0.03;
+        for(let i=0;i<pos.count;i++){
+          pos.setXYZ(i, pos.getX(i)-nor.getX(i)*OFF, pos.getY(i)-nor.getY(i)*OFF, pos.getZ(i)-nor.getZ(i)*OFF);
+        }
+        pos.needsUpdate=true;
+        const src=Array.isArray(sk.material)?sk.material[0]:sk.material;
+        const mat=new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.95, metalness:0.0,
+          side:THREE.BackSide, map:(src&&src.map)||null});
+        const sh=new THREE.SkinnedMesh(g, mat);
+        sh.name='__shell';
+        sh.bind(sk.skeleton, sk.bindMatrix);
+        sh.bindMode=sk.bindMode;
+        sh.frustumCulled=false; sh.castShadow=false; sh.receiveShadow=false;
+        sh.matrixAutoUpdate=false; sh.matrix.copy(sk.matrix); sh.matrixWorldNeedsUpdate=true;
+        if(sk.parent) sk.parent.add(sh);
+        window.__SHELLS=(window.__SHELLS||0)+1;
+        return sh;
+      }catch(e){ window.__SHELLERR=String(e); return null; }
+    }
     function mkLight(c){
       if(!lightProto) return null;
       const lc=skClone(lightProto.scene);
@@ -2013,6 +2046,7 @@ function buildClub(){
         c.rotation.y=q[2]*Math.PI/180;
         c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
         guardGrp.add(c);
+        addShell(c);
         c.userData.light=mkLight(c);
         addShoes(c);
         if(c.userData.light) addShoes(c.userData.light);
@@ -2028,6 +2062,7 @@ function buildClub(){
         c.position.set(route[0][0], 0.952*k+0.02, route[0][1]);
         c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
         guardGrp.add(c);
+        addShell(c);
         const lc2=mkLight(c);
         addShoes(c);
         if(lc2) addShoes(lc2);
@@ -2109,6 +2144,89 @@ function buildClub(){
       requestAnimationFrame(gwTick);
     }
     requestAnimationFrame(gwTick);
+    /* ---------- تنضيف خريطة الحارس ----------
+       خريطة الموديل فيها شقوق سودا متولدة من السكانر، وبتخلي الحارس
+       يبان «مكسر» لما تقرب منه. بنشيل الخطوط الرفيعة الغامقة بفلتر max
+       (closing) وبعدها تنعيم خفيف، والألوان والشارات بتفضل زي ما هي. */
+    /* ---------- تلوين الحارس بلون مسطّح لكل منطقة ----------
+       أطلس الـUV بتاع موديل الحارس سكان متقطّع لآلاف الجزر، فالجلد
+       بيبان «مكسر». مش بنصلح الأطلس: بنستخدمه مرة واحدة كمرجع
+       (ناخد متوسط لون كل مثلث) ونحوّله للون مسطّح من بالِت محددة،
+       وبعدها التكسچر يتمسح خالص. المجسم نفسه زي ما هو. */
+    const GPAL={skin:[198,146,116], shirt:[122,160,198], navy:[26,32,46],
+                black:[22,23,28], gold:[196,166,72], red:[176,46,46], grey:[70,80,100]};
+    function guardClass(r,g,b){
+      const lum=0.299*r+0.587*g+0.114*b;
+      if(r>135 && g>105 && b<125 && r-b>55) return GPAL.gold;
+      if(r>115 && g<95 && b<95) return GPAL.red;
+      if(r>b+16 && r>92 && g>b-6) return GPAL.skin;
+      if(lum<48) return GPAL.black;
+      if(b>=r-4 && lum>92) return GPAL.shirt;
+      if(b>=r-4) return GPAL.navy;
+      return GPAL.grey;
+    }
+    function flatPaintGuard(root){
+      try{
+        const cache={};
+        root.traverse(function(o){
+          if(!o.isMesh||!o.geometry||!o.material) return;
+          if(o.name==='upper'||o.name==='sole'||o.name==='lace') return;
+          const ms=Array.isArray(o.material)?o.material:[o.material];
+          const src=ms[0]; if(!src) return;
+          const tex=null; /* الأطلس اتشال بالكامل */
+          let D=null,W=0,H=0;
+          if(tex&&tex.image&&tex.image.width){
+            if(!cache.d){
+              W=tex.image.width; H=tex.image.height;
+              const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+              const cx=cv.getContext('2d'); cx.drawImage(tex.image,0,0);
+              try{ cache.d=cx.getImageData(0,0,W,H).data; }catch(e){ cache.d=null; }
+              cache.W=W; cache.H=H;
+            }
+            D=cache.d; W=cache.W; H=cache.H;
+          }
+          let g=o.geometry;
+          if(g.index) g=g.toNonIndexed();
+          const pos=g.attributes.position, uv=g.attributes.uv;
+          const n=pos.count;
+          const col=new Float32Array(n*3);
+          const samp=function(u,v){
+            let x=Math.floor(u*W)%W; if(x<0)x+=W;
+            let y=Math.floor((1-v)*H)%H; if(y<0)y+=H;
+            const i=(y*W+x)*4; return [D[i],D[i+1],D[i+2]];
+          };
+          /* الأطلس سقط خلاص (الـUV متقطّع): التقسيم بقى بالمجسم نفسه.
+             ارتفاع + بعد عن محور الجسم: جزمة / بنطلون / قميص / جلد / كاب */
+          let mn=1e9,mx=-1e9, mnx=1e9, mxx=-1e9;
+          for(let i=0;i<n;i++){ const y=pos.getY(i), x=pos.getX(i);
+            if(y<mn)mn=y; if(y>mx)mx=y; if(x<mnx)mnx=x; if(x>mxx)mxx=x; }
+          const rng=(mx-mn)||1, cx=(mnx+mxx)/2, hw=((mxx-mnx)/2)||1;
+          const over={};
+          for(let t=0;t+2<n;t+=3){
+            const cy=(pos.getY(t)+pos.getY(t+1)+pos.getY(t+2))/3;
+            const cxT=(pos.getX(t)+pos.getX(t+1)+pos.getX(t+2))/3;
+            const h=(cy-mn)/rng, dx=Math.abs(cxT-cx)/hw;
+            let c;
+            if(h<0.062) c=GPAL.black;                       /* جزمة */
+            else if(h<0.472) c=GPAL.navy;                   /* بنطلون */
+            else if(h<0.795){                               /* قميص + إيدين */
+              c = (dx>0.42 && h<0.575) ? GPAL.skin : GPAL.shirt;   /* كف وإيد مش كم */
+            }
+            else if(h<0.945) c=GPAL.skin;                   /* رقبة ووش */
+            else c=GPAL.black;                              /* كاب */
+            if(!over[c]) over[c]=0; over[c]++;
+            for(let k=0;k<3;k++){ const i=(t+k)*3; col[i]=c[0]/255; col[i+1]=c[1]/255; col[i+2]=c[2]/255; }
+          }
+          window.__GUARDOVER=over;
+          g.setAttribute('color', new THREE.BufferAttribute(col,3));
+          o.geometry=g;
+          const mat=new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.87, metalness:0.0,
+            side:THREE.DoubleSide, flatShading:false});
+          if(Array.isArray(o.material)) o.material=[mat]; else o.material=mat;
+          window.__GUARDFLAT=(window.__GUARDFLAT||0)+1;
+        });
+      }catch(e){ window.__GUARDTEXERR=String(e); }
+    }
     function askGuards(){
       if(guardAsked) return; guardAsked=true;
       const gl3=new GLTFLoader(); gl3.setMeshoptDecoder(MeshoptDecoder);
@@ -2116,10 +2234,27 @@ function buildClub(){
         const an={};
         (gl.animations||[]).forEach(function(a){ an[a.name]=a; });
         guardProto={scene:gl.scene, anims:an};
+        /* الموديل جاي metalness=1 من التصدير: بيطلع فيه شقوق سودا لما تقرب منه.
+           نخليه قماش حقيقي: metalness صفر وخشونة عالية، والخرايط زي ما هي */
+        try{ gl.scene.traverse(function(o){ if(!o.isMesh||!o.material) return;
+          /* الموديل جاي من غير normals خالص، وكان شغال flatShading:
+             ده اللي كان بيعمل شبكة الشقوق السودا على الجسم.
+             بنحسب النورمالز ونطفي الفلات */
+          try{ if(o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals(); }catch(e){}
+          const ms=Array.isArray(o.material)?o.material:[o.material];
+          ms.forEach(function(m){ m.metalness=0.0; m.roughness=0.86; m.envMapIntensity=0.35; m.flatShading=false; m.needsUpdate=true; });
+        }); }catch(e){}
+        flatPaintGuard(gl.scene);
         const gl4=new GLTFLoader(); gl4.setMeshoptDecoder(MeshoptDecoder);
         gl4.load('models/people/security_guard_rigged_light.glb?b='+BUILD,function(g2){
           const an2={}; (g2.animations||[]).forEach(function(a){ an2[a.name]=a; });
           lightProto={scene:g2.scene, anims:an2};
+          try{ g2.scene.traverse(function(o){ if(!o.isMesh||!o.material) return;
+            try{ if(o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals(); }catch(e){}
+            const ms=Array.isArray(o.material)?o.material:[o.material];
+            ms.forEach(function(m){ m.metalness=0.0; m.roughness=0.86; m.envMapIntensity=0.35; m.flatShading=false; m.needsUpdate=true; });
+          }); }catch(e){}
+          flatPaintGuard(g2.scene);
           const sl=new GLTFLoader(); sl.setMeshoptDecoder(MeshoptDecoder);
           sl.load('models/people/shoe.glb?b='+BUILD,function(sg){
             shoeProto=sg.scene;
@@ -2127,8 +2262,8 @@ function buildClub(){
               if(o.geometry&&!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
               const nm=(o.name||'').toLowerCase();
               const isSole=nm.indexOf('sole')>=0, isLace=nm.indexOf('lace')>=0;
-              o.material=new THREE.MeshStandardMaterial({color:isSole?0xe2caa0:(isLace?0xf6efdf:0x9c7a52),
-                roughness:isSole?0.68:(isLace?0.8:0.40), metalness:0.03});
+              o.material=new THREE.MeshStandardMaterial({color:isSole?0x0e0f11:(isLace?0x2b2d31:0x121316),
+                roughness:isSole?0.55:(isLace?0.62:0.34), metalness:0.04});
             }); }catch(e){}
             putGuards(); setTimeout(placeAtGate,500);
           },undefined,function(e){ window.__SHOEERR=String(e); putGuards(); setTimeout(placeAtGate,500); });
@@ -3328,7 +3463,9 @@ function addShoes(root,tint,h){
         if(x.isMesh){
           x.material=x.material.clone();
           const c=x.material.color;
-          if(c&&(c.r*0.299+c.g*0.587+c.b*0.114)<0.25) c.setHex(tint);
+          if(c){ c.setHex(0x181a1d); }
+          x.material.roughness=0.42; x.material.metalness=0.0;
+          if(x.material.map) x.material.map=null;
           x.material.needsUpdate=true;
         }
       });
@@ -4798,7 +4935,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z27';
+const BUILD='20261231z28';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
