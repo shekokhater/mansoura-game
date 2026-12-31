@@ -387,6 +387,7 @@ const S={started:false,name:'محمود',skin:0,hair:0,shirt:0,day:1,minutes:480
 const stage=document.getElementById('stage');
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.localClippingEnabled=true;
+window.__R=renderer;
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -1577,11 +1578,11 @@ function buildClub(){
     bx(w,0.3,1.0,cream,cx,wallH+0.15,GZ,true);
     addSolid(sp[0],GZ-0.4,sp[1],GZ+0.4);
   });
-  /* البوابة: مجسم حقيقي مبني عندنا (gate.glb) في نفس مكان البوابة القديمة.
+  /* البوابة: مجسم حقيقي مبني عندنا (models/club/gate.glb) في نفس مكان البوابة القديمة.
      المقياس 0.80 عشان فتحة البرجين (11.95 م في الموديل) تبقى 9.56 م = نفس فتحة اللعبة. */
   const GATE_SCALE=0.80;
   const gateLd=new GLTFLoader(); gateLd.setMeshoptDecoder(MeshoptDecoder);
-  gateLd.load('gate.glb?b='+BUILD,function(gl){
+  gateLd.load('models/club/gate.glb?b='+BUILD,function(gl){
     const r=gl.scene;
     r.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
     r.scale.setScalar(GATE_SCALE);
@@ -1619,7 +1620,7 @@ function buildClub(){
 
     /* ---- البوابة: نفس ملف gate.glb المعتمد، بحجمها الحقيقي ---- */
     const fl=new GLTFLoader(); fl.setMeshoptDecoder(MeshoptDecoder);
-    fl.load('gate.glb?b='+BUILD,function(gl){
+    fl.load('models/club/gate.glb?b='+BUILD,function(gl){
       const r=gl.scene;
       r.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
       r.scale.setScalar(FS);
@@ -1662,35 +1663,40 @@ function buildClub(){
       window.__RAILOK=true;
     },undefined,function(e){ window.__RAILERR=String(e); });
 
-    /* ---- السيكيوريتي: موديل الحارس نفسه مربوط بهيكل — بيمشي وبيقف ---- */
+    /* ---- السيكيوريتي: موديل الحارس كامل التفاصيل، واقفين على رصيف الشارع قدام البوابة ---- */
     const guardGrp=new THREE.Group(); guardGrp.name='clubGuards'; g.add(guardGrp);
     let guardProto=null, guardAsked=false;
     const WALKERS=[];
+    /* طول الراجل الطبيعي في عالم اللعبة: اللاعب نفسه متظبط على 2.83، فالحارس يمشي معاه */
+    const GMODELH=1.903;            /* طول موديل الحارس قبل التكبير */
+    const GH=1.97;                  /* الطول النهائي في اللعبة — مقاس اللاعب نفسه 1.95-2.0 */
+    const GBASE=GH/GMODELH;         /* معامل التكبير الأساسي */
+    /* [x, z, اتجاه بالدرجات, معامل طول] — صف واقف على الرصيف في وش البوابة، بيواجه الشارع */
     const GSPOTS=[
-      [10.0,9.5,-96,0.93],[10.0,13.0,-88,0.91],[10.0,16.6,-94,0.94],[10.0,20.0,-84,0.92],
-      [10.0,22.6,-90,0.93],[11.3,23.6,-118,0.90],
-      [10.0,29.6,-92,0.92],[11.1,30.6,-140,0.94],[10.2,32.0,-86,0.91],
-      [12.6,26.0,150,0.93],[12.4,39.0,-60,0.92],[13.6,34.6,-160,0.90],
-      [11.9,19.4,120,0.91],[14.2,30.2,-20,0.94],[13.0,22.4,96,0.92],
-      [16.2,17.0,40,0.93],[16.0,43.5,-140,0.91]
+      [8.55, 9.8,-92,1.01],[8.55,12.7,-90,0.98],[8.55,15.7,-94,1.02],
+      [8.55,18.7,-90,1.00],[8.55,21.7,-88,1.01],
+      [8.30,26.6,-90,0.99],[8.30,29.8,-92,1.02]
     ];
+    /* مشي: اتنين على الرصيف قدامه على طول، واتنين جوه النادي */
     const GROUTES=[
-      [[13.0,14.0],[20.0,17.0],[21.5,27.0],[15.0,31.0],[12.5,22.0]],
-      [[18.0,38.0],[13.5,41.0],[11.5,33.0],[17.0,30.0]],
-      [[14.0,20.0],[19.5,22.5],[19.0,36.0],[12.0,38.0]],
-      [[16.0,12.5],[21.0,13.5],[21.0,20.0],[16.0,19.0]]
+      [[7.85, 3.0],[7.85,23.0]],
+      [[7.85,23.0],[7.85,3.0]],
+      [[13.5,16.0],[20.0,18.0],[20.5,30.0],[14.0,28.0]],
+      [[16.0,36.0],[12.0,40.0],[12.5,30.0],[17.0,31.0]]
     ];
-    const GPATROL=[[0,0.00],[0,0.35],[0,0.70],[1,0.00],[1,0.50],[2,0.00],[2,0.45],[3,0.20],[3,0.70]];
+    const GPATROL=[[0,0.00],[1,0.42],[2,0.00],[2,0.55],[3,0.20]];
     function putGuards(){
       if(!guardProto) return;
       const IDLE=guardProto.anims.idle, WALK=guardProto.anims.walk;
+      window.__GUARDH=GH;
       GSPOTS.forEach(function(q){
         const c=skClone(guardProto.scene);
-        c.scale.setScalar(q[3]);
+        const k=GBASE*(q[3]||1);
+        c.scale.setScalar(k);
         const bb=new THREE.Box3().setFromObject(c);
-        c.position.set(q[0], -bb.min.y+0.05, q[1]);
+        c.position.set(q[0], -bb.min.y+0.02, q[1]);
         c.rotation.y=q[2]*Math.PI/180;
-        c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+        c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
         guardGrp.add(c);
         if(IDLE){ const mx=new THREE.AnimationMixer(c); const a=mx.clipAction(IDLE); a.play(); a.time=Math.random()*(IDLE.duration||1); npcMixers.push(mx); }
       });
@@ -1698,13 +1704,14 @@ function buildClub(){
       GPATROL.forEach(function(pl){
         const route=GROUTES[pl[0]];
         const c=skClone(guardProto.scene);
-        c.scale.setScalar(0.93);
+        const k=GBASE*0.99;
+        c.scale.setScalar(k);
         const bb=new THREE.Box3().setFromObject(c);
-        c.position.set(route[0][0], -bb.min.y+0.03, route[0][1]);
-        c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+        c.position.set(route[0][0], -bb.min.y+0.02, route[0][1]);
+        c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
         guardGrp.add(c);
         if(WALK){ const mx=new THREE.AnimationMixer(c); const a=mx.clipAction(WALK); a.play(); a.timeScale=1.0; a.time=pl[1]*(WALK.duration||1); npcMixers.push(mx); }
-        WALKERS.push({o:c, route:route, i:1, sp:1.02});
+        WALKERS.push({o:c, route:route, i:1, sp:1.35, mx:null});
       });
       window.__WALKERS=WALKERS.length;
       window.__GWMIX=npcMixers;
@@ -1712,6 +1719,8 @@ function buildClub(){
     }
     function gwTick(now){
       const dt=Math.min(0.05,(now-(gwTick._l||now))/1000); gwTick._l=now;
+      let px=10, pz=33;
+      try{ const pp=(typeof player!=='undefined'&&player)?player.position:null; if(pp){ px=pp.x; pz=pp.z; } }catch(e){}
       for(let k=0;k<WALKERS.length;k++){
         const w=WALKERS[k], wp=w.route[w.i], p=w.o.position;
         const dx=wp[0]-p.x, dz=wp[1]-p.z, d=Math.hypot(dx,dz);
@@ -1724,13 +1733,12 @@ function buildClub(){
         while(dif<-Math.PI) dif+=2*Math.PI;
         w.o.rotation.y=cur+dif*Math.min(1,dt*5.0);
       }
-      if((gwTick._n=(gwTick._n||0)+1)%45===0){
+      if((gwTick._n=(gwTick._n||0)+1)%20===0){
         try{
-          const pp=(typeof player!=='undefined'&&player)?player.position:null;
-          const px=pp?pp.x:10, pz=pp?pp.z:33;
           guardGrp.children.forEach(function(o){
-            const dx=o.position.x-px, dz=o.position.z-pz;
-            const near=(dx*dx+dz*dz)<(26*26);
+            const dx=o.position.x-px, dz=o.position.z-pz, d2=dx*dx+dz*dz;
+            const far=d2>(46*46), near=d2<(20*20);
+            o.visible=!far;
             o.traverse(function(m){ if(m.isMesh) m.castShadow=near; });
           });
         }catch(e){}
@@ -1741,7 +1749,7 @@ function buildClub(){
     function askGuards(){
       if(guardAsked) return; guardAsked=true;
       const gl3=new GLTFLoader(); gl3.setMeshoptDecoder(MeshoptDecoder);
-      gl3.load('models/people/security_guard_rigged_light.glb?b='+BUILD,function(gl){
+      gl3.load('models/people/security_guard_rigged.glb?b='+BUILD,function(gl){
         const an={};
         (gl.animations||[]).forEach(function(a){ an[a.name]=a; });
         guardProto={scene:gl.scene, anims:an};
@@ -1751,14 +1759,14 @@ function buildClub(){
     const guardTick=setInterval(function(){
       try{
         if(typeof player!=='undefined' && player && player.position &&
-           Math.hypot(player.position.x-10, player.position.z-33)<85){
+           Math.hypot(player.position.x-9, player.position.z-16)<70){
           clearInterval(guardTick); askGuards();
         }
       }catch(e){}
-    },900);
-    setTimeout(function(){ clearInterval(guardTick); askGuards(); },15000);
+    },700);
+    setTimeout(function(){ clearInterval(guardTick); askGuards(); },9000);
 
-
+    
     /* ---- زرع جوه النادي ---- */
     tree(22.6,12.0,1.0,'palm'); tree(22.6,41.0,0.95,'palm'); tree(21.0,15.5,0.85,'tree');
     tree(21.0,38.0,0.85,'tree');
@@ -2161,7 +2169,7 @@ function buildTuk(){
   street.add(tuk);
   /* توك توك حقيقي (GLB) بدل المجسم اليدوي */
   const tukLoader=new GLTFLoader(); tukLoader.setMeshoptDecoder(MeshoptDecoder);
-  tukLoader.load('models/people/indian-auto-rickshaw.glb', function(gl){
+  tukLoader.load('models/cars/indian-auto-rickshaw.glb', function(gl){
     try{
       const o=gl.scene, b=new THREE.Box3().setFromObject(o), sz=new THREE.Vector3(); b.getSize(sz);
       const k=2.45/Math.max(0.001,sz.y); o.scale.setScalar(k);
@@ -4140,7 +4148,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231m';
+const BUILD='20261231n';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
