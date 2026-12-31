@@ -1888,8 +1888,12 @@ function buildClub(){
         WALKERS.push({o:c, light:lc2, route:route, i:1, sp:1.35, mx:null});
       });
       window.__WALKERS=WALKERS.length;
-      const clubS=(guardGrp.parent&&guardGrp.parent.scale.x)||1;
       try{ street.attach(guardGrp); }catch(e){ window.__ATTACHERR=String(e); }
+      /* بعد ما نفصلهم من النادي: مقاس المجموعة نفسه يترجع 1 والنادي يتقفل على 1
+         عشان طول الحارس يبقى 2.20 م بالظبط مهما كان النادي اتعملّه */
+      guardGrp.scale.set(1,1,1); guardGrp.updateMatrixWorld(true);
+      try{ const cg=window.__CLUB; if(cg){ cg.scale.set(1,1,1); cg.updateMatrixWorld(true); } }catch(e){}
+      const clubS=1;
       guardGrp.children.forEach(function(o){
         if(o.userData.isLight||!o.userData.baseK) return;
         const kl=o.userData.baseK/clubS;
@@ -4358,7 +4362,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z6';
+const BUILD='20261231z7';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
