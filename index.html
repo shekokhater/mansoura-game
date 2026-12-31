@@ -1475,7 +1475,7 @@ function buildStreet(){
           const isGate=/gate|بواب/i.test(String(o.name||''));
           if(hw>2.4 && !isGate) return;
           if(hw>6.0) return;
-          cands.push({o:o,h:h,d:Math.hypot(x+6,z-215)});
+          cands.push({o:o,h:h,hw:hw,d:Math.hypot(x+6,z-215)});
         });
         cands.sort(function(a,b){ return a.d-b.d; });
         const use=cands.slice(0,60);
@@ -1491,7 +1491,30 @@ function buildStreet(){
             if(mm.emissive) mm.emissive.multiplyScalar(0.55);
             mm.side=THREE.DoubleSide;
           }catch(e){ return; }
-          const m=new THREE.Mesh(src.geometry, mm);
+          /* اللوحات اللامعة (يافطات/صناديق نور) تتخفّت أكتر بكتير من الأعمدة،
+             والتلاشي بالمسافة تحت الرصيف عن طريق ألفا الفيرتكس */
+          const isPanel=!!(src.material&&src.material.isMeshBasicMaterial)||(c.hw>1.2&&c.hw<=2.4);
+          mm.opacity=isPanel?0.10:0.30;
+          let geo=src.geometry;
+          try{
+            const pos=geo.attributes&&geo.attributes.position;
+            if(pos){
+              geo=geo.clone();
+              const p2=geo.attributes.position; const n=p2.count;
+              const col=new Float32Array(n*4);
+              let mn=1e9,mx=-1e9;
+              for(let i=0;i<n;i++){ const y=p2.getY(i); if(y<mn)mn=y; if(y>mx)mx=y; }
+              const hh=Math.max(0.001,mx-mn);
+              for(let i=0;i<n;i++){
+                const t=(p2.getY(i)-mn)/hh;               /* 0 عند الأرض، 1 عند أعلى الحاجة */
+                const a=Math.max(0.0,1.0-t*(isPanel?1.0:0.75));
+                col[i*4]=1; col[i*4+1]=1; col[i*4+2]=1; col[i*4+3]=a;
+              }
+              geo.setAttribute('color',new THREE.BufferAttribute(col,4));
+              mm.vertexColors=true;
+            }
+          }catch(e){ window.__REFLGEOERR=String(e); }
+          const m=new THREE.Mesh(geo, mm);
           m.matrixAutoUpdate=false;
           m.matrix.copy(src.matrixWorld);
           m.renderOrder=3; m.userData.refl=1; m.frustumCulled=false;
@@ -4424,7 +4447,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z12';
+const BUILD='20261231z13';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
