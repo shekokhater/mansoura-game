@@ -1552,6 +1552,53 @@ function buildStreet(){
     try{
       const dayC=new THREE.Color(0xa9cbe6), duskC=new THREE.Color(0xd98a5a), nightC=new THREE.Color(0x0b1426);
       const sky=new THREE.Color();
+      /* ================= نيون المدينة بالليل: لوحات مضيئة + بركة نور على الأرض ================= */
+      const NEON_ON=false;
+      if(NEON_ON&&!window.__NEON){
+        try{
+          window.__NEON=1;
+          const PAL=[0xff3ea5,0x28e0ff,0xffd34d,0x7cff6b,0xff7a3d,0xb46bff,0x35f0c0,0xff5a5a];
+          const spots=[];
+          for(let z=158; z<=268; z+=9){
+            const side=(spots.length%2===0)?1:-1;
+            spots.push({x:side*5.6, z:z, side:side, c:PAL[(spots.length*3)%PAL.length]});
+          }
+          /* لوحات المحلات */
+          const signGeo=new THREE.PlaneGeometry(2.6,0.85);
+          const signMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0.9,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+          const signs=new THREE.InstancedMesh(signGeo,signMat,spots.length);
+          const tubeGeo=new THREE.BoxGeometry(2.7,0.09,0.09);
+          const tubeMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0.95,depthWrite:false,toneMapped:false});
+          const tubes=new THREE.InstancedMesh(tubeGeo,tubeMat,spots.length);
+          const spillGeo=new THREE.PlaneGeometry(3.4,4.6);
+          const spillMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0.22,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+          const spill=new THREE.InstancedMesh(spillGeo,spillMat,spots.length);
+          const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), V=new THREE.Vector3(), SC=new THREE.Vector3(1,1,1);
+          const COL=new THREE.Color();
+          spots.forEach(function(sp,i){
+            const yaw=(sp.side>0)?-Math.PI/2:Math.PI/2;
+            Q.setFromEuler(new THREE.Euler(0,yaw,0));
+            V.set(sp.x,yaw&&2.9,sp.z); V.y=2.9;
+            M.compose(V,Q,SC); signs.setMatrixAt(i,M);
+            V.y=3.42; M.compose(V,Q,SC); tubes.setMatrixAt(i,M);
+            Q.setFromEuler(new THREE.Euler(-Math.PI/2,0,0));
+            V.set(sp.x*0.86,0.03,sp.z); M.compose(V,Q,SC); spill.setMatrixAt(i,M);
+            const strong=[0xff3ea5,0x28e0ff,0xb46bff];
+            const warm=[0xffd9a0,0xffc27a,0xffe9c4,0xffb066];
+            const cc=(i%4===3)?strong[(i/4|0)%strong.length]:warm[i%warm.length];
+            COL.setHex(cc);
+            signs.setColorAt(i,COL); tubes.setColorAt(i,COL); spill.setColorAt(i,COL);
+          });
+          signs.instanceMatrix.needsUpdate=true; tubes.instanceMatrix.needsUpdate=true; spill.instanceMatrix.needsUpdate=true;
+          if(signs.instanceColor) signs.instanceColor.needsUpdate=true;
+          if(tubes.instanceColor) tubes.instanceColor.needsUpdate=true;
+          if(spill.instanceColor) spill.instanceColor.needsUpdate=true;
+          signs.frustumCulled=false; tubes.frustumCulled=false; spill.frustumCulled=false;
+          signs.name='neonSigns'; tubes.name='neonTubes'; spill.name='neonSpill';
+          street.add(spill); street.add(tubes); street.add(signs);
+          window.__NEONOBJ={signs:signs,tubes:tubes,spill:spill,count:spots.length};
+        }catch(e){ window.__NEONERR=String(e); }
+      }
       window.__skyTick=function(){
         try{
           const mm=(window.__HOUROVERRIDE!=null)?window.__HOUROVERRIDE:((typeof S!=='undefined'&&S)?S.minutes:720);
@@ -1575,6 +1622,16 @@ function buildStreet(){
           (window.__LAMPS||[]).forEach(function(p){ p.intensity=1.2+7.0*(1-d); });
           (window.__STREAKS||[]).forEach(function(st){ if(st.material) st.material.opacity=0.62*(1-d); });
           (window.__ENVMATS||[]).forEach(function(m){ m.envMapIntensity=m.userData.envBase*(0.10+0.90*d); });
+          try{
+            const NO=window.__NEONOBJ;
+            if(NO){
+              const n=1-d;
+              NO.signs.material.opacity=0.10+0.90*n;
+              NO.tubes.material.opacity=0.10+0.90*n;
+              NO.spill.material.opacity=0.26*n;
+              NO.signs.visible=NO.tubes.visible=NO.spill.visible=n>0.06;
+            }
+          }catch(e){ window.__NEONERR2=String(e); }
           window.__SKYD=+d.toFixed(2);
         }catch(e){ window.__SKYERR=String(e); }
       };
@@ -1875,7 +1932,8 @@ function buildClub(){
     /* [x, z, اتجاه بالدرجات, معامل طول] — صف واقف على الرصيف في وش البوابة، بيواجه الشارع */
     /* فرد واحد بس واقف بره البوابة على الرصيف. باقي الأمن كله بيتحرك جوه النادي. */
     const GSPOTS=[
-      [2.6,270.8,180,1.00]
+      [-1.5,268.6,180,1.00],
+      [ 1.5,268.6,180,1.00]
     ];
     /* مشي: اتنين بيتحركوا عشوائي عند البوابة، وواحد جوه الساحة */
     /* المسارات على الرصيف بس — الشارع من x=-4.8 لـ x=4.8 وممنوع يمشوا فيه */
@@ -4507,7 +4565,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z22';
+const BUILD='20261231z24';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
