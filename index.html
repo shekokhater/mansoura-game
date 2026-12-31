@@ -2153,8 +2153,8 @@ function buildClub(){
        بيبان «مكسر». مش بنصلح الأطلس: بنستخدمه مرة واحدة كمرجع
        (ناخد متوسط لون كل مثلث) ونحوّله للون مسطّح من بالِت محددة،
        وبعدها التكسچر يتمسح خالص. المجسم نفسه زي ما هو. */
-    const GPAL={skin:[198,146,116], shirt:[122,160,198], navy:[26,32,46],
-                black:[22,23,28], gold:[196,166,72], red:[176,46,46], grey:[70,80,100]};
+    const GPAL={skin:[198,146,116], shirt:[9,14,27], navy:[5,8,15],
+                black:[16,17,21], gold:[196,166,72], red:[176,46,46], grey:[70,80,100]};
     function guardClass(r,g,b){
       const lum=0.299*r+0.587*g+0.114*b;
       if(r>135 && g>105 && b<125 && r-b>55) return GPAL.gold;
@@ -2394,6 +2394,11 @@ function buildClub(){
     [H*0.52,H].forEach(function(y){
       const cor=new THREE.Mesh(new THREE.BoxGeometry(W+0.9,0.4,D+0.9),MAT.stoneDark);
       cor.position.y=y+0.2; cor.castShadow=true; G.add(cor);
+      /* الكرنيش بقى 3 درجات بعمق حقيقي بدل شريحة واحدة */
+      const corLow=new THREE.Mesh(new THREE.BoxGeometry(W+1.5,0.20,D+1.5),MAT.stoneDark);
+      corLow.position.y=y-0.02; corLow.castShadow=true; corLow.receiveShadow=true; G.add(corLow);
+      const corTop=new THREE.Mesh(new THREE.BoxGeometry(W+0.52,0.16,D+0.52),MAT.stone);
+      corTop.position.y=y+0.46; corTop.castShadow=true; G.add(corTop);
       const n=Math.round(W/1.2), cg=new THREE.BoxGeometry(0.36,0.32,0.36);
       const ci=new THREE.InstancedMesh(cg,MAT.stoneDark,n*4); const M4=new THREE.Matrix4(); let k=0;
       for(let i=0;i<n;i++){
@@ -2460,15 +2465,19 @@ function buildClub(){
     const dFrames=new THREE.InstancedMesh(archFrameGeo(0.66,1.45,0.09,0.12),MAT.stoneDark,nDW);
     const dGlass=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.48,1.3),MAT.dark,nDW);
     const spots=new THREE.InstancedMesh(new THREE.BoxGeometry(0.32,0.17,0.24),MAT.dark,nDW);
+    const lensMat=new THREE.MeshBasicMaterial({color:0xfff0c4});
+    const lens=new THREE.InstancedMesh(new THREE.BoxGeometry(0.24,0.05,0.18),lensMat,nDW);
     for(let i=0;i<nDW;i++){
       const a=(i/nDW)*Math.PI*2, nx=Math.sin(a), nz=Math.cos(a);
       E4.set(0,a,0); Q4.setFromEuler(E4); S4.set(1,1,1);
       V4.set(nx*(drumR+0.02),drumY-0.35,nz*(drumR+0.02)); M4.compose(V4,Q4,S4); dFrames.setMatrixAt(i,M4);
       V4.set(nx*(drumR+0.14),drumY-0.35,nz*(drumR+0.14)); M4.compose(V4,Q4,S4); dGlass.setMatrixAt(i,M4);
       V4.set(nx*(drumR+0.52),drumY+drumH/2-0.55,nz*(drumR+0.52)); M4.compose(V4,Q4,S4); spots.setMatrixAt(i,M4);
+      V4.set(nx*(drumR+0.52),drumY+drumH/2-0.665,nz*(drumR+0.52)); M4.compose(V4,Q4,S4); lens.setMatrixAt(i,M4);
     }
     dFrames.instanceMatrix.needsUpdate=true; dGlass.instanceMatrix.needsUpdate=true; spots.instanceMatrix.needsUpdate=true;
-    G.add(dFrames); G.add(dGlass); G.add(spots);
+    lens.instanceMatrix.needsUpdate=true;
+    G.add(dFrames); G.add(dGlass); G.add(spots); G.add(lens);
     /* القبة الذهبية: لاث + 24 ضلع بارز + شريط أقواس محفور */
     const DR=8.15, DH=7.6, domeBase=drumY+drumH/2;
     const prof=[];
@@ -2483,10 +2492,35 @@ function buildClub(){
       for(let i=0;i<48;i++){ const px=i*(w/48); x.beginPath(); x.moveTo(px,0); x.lineTo(px,h); x.stroke(); }
     });
     domeTex.repeat.set(6,1);
-    const goldMat=new THREE.MeshStandardMaterial({map:domeTex,color:0xffffff,metalness:0.55,roughness:0.34,envMapIntensity:0.85});
+    /* كشافات القبة: أصفر دافي ومبهر عند التاج. مش إضاءة حقيقية —
+       انبعاث (emissive) متدرّج، صفر تكلفة في الفريم */
+    const glowTex=mTex(16,256,function(x,w,h){
+      const g=x.createLinearGradient(0,0,0,h);
+      g.addColorStop(0,'#ffffff'); g.addColorStop(0.10,'#fff8d2');
+      g.addColorStop(0.22,'#ffe07a'); g.addColorStop(0.42,'#b8801f');
+      g.addColorStop(0.62,'#3a2609'); g.addColorStop(1,'#1b1206');
+      x.fillStyle=g; x.fillRect(0,0,w,h);
+    });
+    const goldMat=new THREE.MeshStandardMaterial({map:domeTex,color:0xffffff,metalness:0.55,roughness:0.34,envMapIntensity:0.85,
+      emissive:0xffffff,emissiveMap:glowTex,emissiveIntensity:3.1});
     const dome=new THREE.Mesh(new THREE.LatheGeometry(prof,64),goldMat);
     dome.position.y=domeBase; dome.castShadow=true; G.add(dome);
-    const ribMat=new THREE.MeshStandardMaterial({color:0xf0c960,metalness:0.55,roughness:0.30,envMapIntensity:0.95});
+    /* هالة دافية حوالين القبة: بلانين متقاطعين additive — دروان واحد زيادة بس */
+    const haloTex=mTex(128,128,function(x,w,h){
+      const g=x.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);
+      g.addColorStop(0,'rgba(255,236,180,0.85)'); g.addColorStop(0.35,'rgba(255,206,110,0.42)');
+      g.addColorStop(0.7,'rgba(255,180,70,0.12)'); g.addColorStop(1,'rgba(255,170,60,0)');
+      x.fillStyle=g; x.fillRect(0,0,w,h);
+    });
+    haloTex.wrapS=haloTex.wrapT=THREE.ClampToEdgeWrapping;
+    const haloMat=new THREE.MeshBasicMaterial({map:haloTex,transparent:true,depthWrite:false,
+      blending:THREE.AdditiveBlending,opacity:0.75,fog:false});
+    for(let i=0;i<2;i++){
+      const hp=new THREE.Mesh(new THREE.PlaneGeometry(DH*3.0,DH*3.0),haloMat);
+      hp.position.y=domeBase+DH*0.52; hp.rotation.y=i*Math.PI/2; hp.renderOrder=3; G.add(hp);
+    }
+    const ribMat=new THREE.MeshStandardMaterial({color:0xf0c960,metalness:0.55,roughness:0.30,envMapIntensity:0.95,
+      emissive:0xffd47a,emissiveIntensity:0.62});
     const ribV=[], ribI=[];
     for(let i=0;i<=30;i++){
       const t=0.05+(i/30)*0.93, r=DR*Math.pow(Math.cos(t*Math.PI/2),0.80), y=DH*t;
@@ -4935,7 +4969,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z28';
+const BUILD='20261231z29';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
