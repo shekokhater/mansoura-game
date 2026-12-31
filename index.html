@@ -385,11 +385,13 @@ const S={started:false,name:'محمود',skin:0,hair:0,shirt:0,day:1,minutes:480
   x:-2.5,z:10,dir:0,inside:null,flags:{},obj:'اجمع 100 ج لإيجار النهاردة',busy:false,shifts:0,pax:0,dist:0};
 
 const stage=document.getElementById('stage');
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:(location.search.indexOf('noaa')<0),powerPreference:'high-performance'});
 renderer.localClippingEnabled=true;
 window.__R=renderer;
 window.__frameStats=function(){ try{ const i=window.__R.info.render; return {calls:i.calls,tris:i.triangles,progs:window.__R.info.programs.length,geos:window.__R.info.memory.geometries,texs:window.__R.info.memory.textures}; }catch(e){ return String(e); } };
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));
+const MAXA=renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():8;
+window.__MAXA=MAXA;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.05;
@@ -445,7 +447,7 @@ function facadeTex(base,dark){
       if(Math.random()<0.3){ c.fillStyle='#b9b2a4'; c.fillRect(x+40,y+14,10,12); }
     }
   }
-  const t=new THREE.CanvasTexture(cv); t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.anisotropy=MAXA; return t;
 }
 function shopTex(hex){
   const cv=document.createElement('canvas'); cv.width=256; cv.height=128; const c=cv.getContext('2d');
@@ -453,14 +455,14 @@ function shopTex(hex){
   c.fillStyle='rgba(255,240,210,.22)'; c.fillRect(8,8,240,112);
   c.fillStyle='rgba(20,22,28,.85)';
   for(let x=14;x<250;x+=26){ c.fillRect(x,10,10,108); }
-  const t=new THREE.CanvasTexture(cv); t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.anisotropy=MAXA; return t;
 }
 /* ---------- خامات حقيقية ---------- */
 const TEXL=new THREE.TextureLoader();
 function tx(name,rx,ry){
   const t=TEXL.load(TEX[name]);
   t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx||1,ry||1);
-  t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4;
+  t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA;
   return t;
 }
 function std(o){ return new THREE.MeshStandardMaterial(Object.assign({roughness:0.92,metalness:0.02},o||{})); }
@@ -471,7 +473,6 @@ function skyTexture(){
   c.fillStyle=g; c.fillRect(0,0,16,256);
   const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; return t;
 }
-let skyDome=null;
 function labanApronTex(){
   const cv=document.createElement('canvas'); cv.width=256; cv.height=384;
   const c=cv.getContext('2d');
@@ -482,7 +483,7 @@ function labanApronTex(){
   c.font='900 40px system-ui, sans-serif'; c.fillText('B.LABAN',128,110);
   c.beginPath(); c.arc(128,208,46,0,Math.PI*2); c.fillStyle='#ffffff'; c.fill();
   c.fillStyle='#143c85'; c.font='900 44px Cairo, sans-serif'; c.fillText('لبن',128,210);
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; return t;
 }
 function labanMenuBoard(){
   const cv=document.createElement('canvas'); cv.width=1024; cv.height=512;
@@ -509,7 +510,7 @@ function labanMenuBoard(){
   });
   c.fillStyle='rgba(255,255,255,.75)'; c.textAlign='center'; c.font='700 22px Cairo, sans-serif';
   c.fillText('كل الأسعار بالجنيه',512,488);
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; return t;
 }
 
 function tileTexture(){
@@ -518,7 +519,7 @@ function tileTexture(){
   c.fillStyle='#f4f7fb'; c.fillRect(0,0,256,256);
   c.strokeStyle='#ccd6e3'; c.lineWidth=5;
   [0,128,256].forEach(function(v){ c.beginPath(); c.moveTo(v,0); c.lineTo(v,256); c.stroke(); c.beginPath(); c.moveTo(0,v); c.lineTo(256,v); c.stroke(); });
-  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(7,12); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(7,12); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; return t;
 }
 function labanPanel(sub){
   const cv=document.createElement('canvas'); cv.width=1024; cv.height=256;
@@ -529,7 +530,7 @@ function labanPanel(sub){
   c.fillStyle='#ffffff'; c.textAlign='center'; c.textBaseline='middle';
   c.font='900 128px Cairo, system-ui, sans-serif'; c.fillText('لبن',512,108);
   if(sub){ c.fillStyle='#bfe0ff'; c.font='600 48px Cairo, sans-serif'; c.fillText(sub,512,208); }
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; return t;
 }
 function labanTexture(){
   const cv=document.createElement('canvas'); cv.width=1024; cv.height=200;
@@ -824,10 +825,47 @@ function suvModel(){
 }
 const CAR_KINDS=['sedan','sedan','hatch','hatch','van','microbus','pickup','lorry'];
 const CAR_COLS=[0xe8e8e2,0xb8bcc0,0xd8cfae,0x243b63,0x8e2b28,0x2f6f6a,0x35563a,0x1c1e22,0x5a4030,0x9aa3a8,0xc9b23a,0x6b7f8c];
+let skyDome=null, skyTex=null, skyLastD=-1;
+/* السما: تدرج مرسوم على كانفس (256×512) بيتعاد رسمه بس لما وقت اليوم يتغير.
+   ليل = أزرق غامق + نجوم، شفق = برتقالي على الأفُق، نهار = أزرق فاتح. */
+function paintSky(d){
+  if(!skyTex){ return; }
+  if(Math.abs(d-skyLastD)<0.012) return;
+  skyLastD=d;
+  const cv=skyTex.image, c=cv.getContext('2d'), w=cv.width, h=cv.height;
+  const n={t:'#0a1735',m:'#16385c',h:'#3a6b9c'};
+  const k={t:'#2a4a7a',m:'#6f5a86',h:'#e59a5e'};
+  const y={t:'#3f7fc4',m:'#79aede',h:'#e6eef5'};
+  function mixHex(a,b,t){
+    const A=parseInt(a.substr(1),16), B=parseInt(b.substr(1),16);
+    const r=Math.round(((A>>16)&255)+(((B>>16)&255)-((A>>16)&255))*t);
+    const g=Math.round(((A>>8)&255)+(((B>>8)&255)-((A>>8)&255))*t);
+    const bl=Math.round((A&255)+((B&255)-(A&255))*t);
+    return 'rgb('+r+','+g+','+bl+')';
+  }
+  let A,B,t;
+  if(d<0.5){ A=n; B=k; t=d*2; } else { A=k; B=y; t=(d-0.5)*2; }
+  const g=c.createLinearGradient(0,0,0,h);
+  g.addColorStop(0.00,mixHex(A.t,B.t,t));
+  g.addColorStop(0.34,mixHex(A.t,B.t,t));
+  g.addColorStop(0.55,mixHex(A.m,B.m,t));
+  g.addColorStop(0.74,mixHex(A.h,B.h,t));
+  g.addColorStop(0.86,mixHex(A.h,B.h,t));
+  g.addColorStop(1.00,mixHex(A.h,B.h,t));
+  c.fillStyle=g; c.fillRect(0,0,w,h);
+  skyTex.needsUpdate=true;
+  window.__SKYHOR='#'+(new THREE.Color(mixHex(A.h,B.h,t)).getHexString());
+  return new THREE.Color(mixHex(A.h,B.h,t));
+}
 function buildSky(){
   const geo=new THREE.SphereGeometry(190,24,16);
-  const m=new THREE.MeshBasicMaterial({map:skyTexture(),side:THREE.BackSide,fog:false});
-  skyDome=new THREE.Mesh(geo,m); skyDome.position.set(0,0,150); street.add(skyDome);
+  const cv=document.createElement('canvas'); cv.width=256; cv.height=512;
+  const m=new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false});
+  skyTex=new THREE.CanvasTexture(cv); skyTex.colorSpace=THREE.SRGBColorSpace;
+  skyTex.minFilter=THREE.LinearMipmapLinearFilter; skyTex.magFilter=THREE.LinearFilter;
+  skyTex.generateMipmaps=true; skyTex.anisotropy=MAXA;
+  m.map=skyTex; paintSky(0.0);
+  skyDome=new THREE.Mesh(geo,m); skyDome.position.set(0,0,150); skyDome.renderOrder=-4; street.add(skyDome);
 }
 function signTexture(text,color,sub){
   const cv=document.createElement('canvas'); cv.width=512; cv.height=160;
@@ -841,7 +879,7 @@ function signTexture(text,color,sub){
   c.fillText(text,256,70);
   if(sub){ c.shadowBlur=0; c.fillStyle='rgba(255,255,255,.72)'; c.font='600 28px Cairo, sans-serif'; c.fillText(sub,256,124); }
   c.restore();
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; return t;
 }
 
 
@@ -871,7 +909,7 @@ function windowsOverlay(floors){
       if(Math.random()<.35){ c.fillStyle='#d8d3c6'; c.fillRect(x+ww-14,y+9+hh-12,12,9); c.fillStyle='#9aa3a8'; c.fillRect(x+ww-12,y+9+hh-10,8,5); }
     }
   }
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; return t;
 }
 
 const BLD_SLOTS=[], AC_SPOTS=[], AWN_SLOTS=[];
@@ -946,7 +984,7 @@ function buildStreet(){
 
   /* ---------- الأرض ---------- */
   /* أسفلت مبلول: انعكاس السما عليه بدل ما يكون مطفي */
-  const roadMat=new THREE.MeshPhysicalMaterial({map:tx('asphalt',3,90),color:0x8b8d90,roughness:0.48,metalness:0.14,envMap:buildEnv(),envMapIntensity:0.42,clearcoat:0.45,clearcoatRoughness:0.40});
+  const roadMat=new THREE.MeshPhysicalMaterial({map:tx('asphalt',3,90),color:0x8b8d90,roughness:0.66,metalness:0.06,envMap:buildEnv(),envMapIntensity:0.30,clearcoat:0.18,clearcoatRoughness:0.55});
   const road=new THREE.Mesh(new THREE.PlaneGeometry(9.6,330),roadMat);
   road.rotation.x=-Math.PI/2; road.position.set(0,0,150); road.receiveShadow=true; g.add(road);
   const swMat=std({map:tx('paving',6,110),roughness:0.95});
@@ -1232,7 +1270,7 @@ function buildStreet(){
       /* علبة بتكتشر صورة يوسف على وشوشها — عشان التصميم يبان */
       function makeCarton(pr){
         const grp=new THREE.Group();
-        const t=texLd.load(PTEX[pr.tex]); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4;
+        const t=texLd.load(PTEX[pr.tex]); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA;
         const face=new THREE.MeshLambertMaterial({map:t});
         /* الجوانب بتاخد وسط التصميم (مش الحرف الأبيض من الصورة) */
         let t2=null;
@@ -1261,7 +1299,7 @@ function buildStreet(){
           root.scale.setScalar(pr.h/Math.max(0.001,sz.y));
           if(pr.tex!==undefined&&PTEX[pr.tex]){
             const t=texLd.load(PTEX[pr.tex]);
-            t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4;
+            t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA;
             root.traverse(function(o){ if(o.isMesh){ o.material=new THREE.MeshLambertMaterial({map:t}); } });
           }
           root.traverse(function(o){ if(o.isMesh){ o.castShadow=false; o.frustumCulled=false; } });
@@ -1490,7 +1528,7 @@ function buildStreet(){
           if(!m) return;
           const k=(m.map&&m.map.userData&&m.map.userData.kind)||'';
           if(k==='cobble'||k==='pave'||k==='hex'){
-            m.roughness=0.26; m.metalness=0.12; m.envMapIntensity=1.8; m.needsUpdate=true; pv.push(m); isPave=true;
+            m.roughness=0.58; m.metalness=0.05; m.envMapIntensity=0.55; m.needsUpdate=true; pv.push(m); isPave=true;
           }
         });
         if(isPave&&window.__PAVEMESHES.indexOf(o)<0) window.__PAVEMESHES.push(o);
@@ -1665,14 +1703,17 @@ function buildStreet(){
           d=Math.max(0,Math.min(1,d));
           const L=street.userData.lights; if(!L) return;
           if(d<0.5) sky.copy(nightC).lerp(duskC,d*2); else sky.copy(duskC).lerp(dayC,(d-0.5)*2);
-          if(street.background&&street.background.isColor) street.background.copy(sky);
-          if(street.fog&&street.fog.color) street.fog.color.copy(sky);
-          try{
-            if(skyDome&&skyDome.material&&skyDome.material.color){
-              const tint=new THREE.Color(1,1,1).lerp(new THREE.Color(0x141d33),1-d);
-              skyDome.material.color.copy(tint);
-            }
-          }catch(e){}
+          let hor=null;
+          try{ hor=paintSky(d); }catch(e){}
+          const fogC=hor||sky;
+          if(street.background&&street.background.isColor) street.background.copy(fogC);
+          if(street.fog&&street.fog.color){ street.fog.color.copy(fogC); street.fog.near=84-30*(1-d); street.fog.far=300-76*(1-d); }
+          if(window.__HALO) window.__HALO.opacity=0.22+0.40*(1-d);
+          (window.__PALMLIGHTS||[]).forEach(function(s){ s.intensity=12*(1-d); });
+          (window.__MOSQUELIGHTS||[]).forEach(function(l){ l.intensity=11*(1-d); });
+          if(window.__MOSQUEPOOLMAT) window.__MOSQUEPOOLMAT.opacity=0.16+0.56*(1-d);
+          if(window.__MOSQUELANMAT) window.__MOSQUELANMAT.emissiveIntensity=0.22+1.9*(1-d);
+          window.__BLOOMK=0.13+0.20*(1-d);
           L.sun.intensity=0.35+2.55*d; L.sun.color.setHex(d>0.55?0xfff1d6:0xffb887);
           L.hemi.intensity=0.42+0.73*d; L.amb.intensity=0.17+0.11*d; L.fill.intensity=0.12+0.43*d;
           renderer.toneMappingExposure=1.03+0.24*(1-d);
@@ -1745,7 +1786,7 @@ function cTex(kind,rx,ry){
     for(let i=0;i<1600;i++){ c.fillStyle='rgba(0,0,0,'+(Math.random()*0.06).toFixed(3)+')'; c.fillRect(Math.random()*128,Math.random()*128,2,2); }
   }
   const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping;
-  t.repeat.set(rx||1,ry||1); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; t.userData.kind=kind; return t;
+  t.repeat.set(rx||1,ry||1); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; t.userData.kind=kind; return t;
 }
 let NET_TEX=null;
 function netTex(){
@@ -1753,7 +1794,7 @@ function netTex(){
   const cv=document.createElement('canvas'); cv.width=cv.height=64; const c=cv.getContext('2d');
   c.clearRect(0,0,64,64); c.strokeStyle='rgba(22,66,30,0.95)'; c.lineWidth=2.6;
   for(let i=0;i<=64;i+=8){ c.beginPath(); c.moveTo(i,0); c.lineTo(i,64); c.stroke(); c.beginPath(); c.moveTo(0,i); c.lineTo(64,i); c.stroke(); }
-  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4;
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=MAXA;
   NET_TEX=t; return t;
 }
 function meshTex(w,h){
@@ -2267,7 +2308,7 @@ function buildClub(){
       x.beginPath(); x.arc(192,64,46,0,Math.PI*2); x.fillStyle='#b8912a'; x.fill();
       x.beginPath(); x.arc(192,64,38,0,Math.PI*2); x.fillStyle='#0b1220'; x.fill();
       x.fillStyle='#f0d47c'; star(192,64,18);
-      const t=new THREE.CanvasTexture(c); t.anisotropy=8;
+      const t=new THREE.CanvasTexture(c); t.anisotropy=MAXA;
       window.__BADGETEX=t; return t;
     }
     function flatPaintGuard(root){
@@ -2533,7 +2574,7 @@ function buildClub(){
   function mTex(w,h,fn){
     const c=document.createElement('canvas'); c.width=w; c.height=h;
     fn(c.getContext('2d'),w,h);
-    const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t;
+    const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=MAXA; return t;
   }
   const texAshlar=mTex(512,512,function(x,w,h){
     x.fillStyle='#e3d8bf'; x.fillRect(0,0,w,h);
@@ -2711,7 +2752,7 @@ function buildClub(){
       x.fillStyle=g; x.fillRect(0,0,w,h);
     });
     const goldMat=new THREE.MeshStandardMaterial({map:domeTex,color:0xffffff,metalness:0.55,roughness:0.34,envMapIntensity:0.85,
-      emissive:0xffffff,emissiveMap:glowTex,emissiveIntensity:3.1});
+      emissive:0xffffff,emissiveMap:glowTex,emissiveIntensity:1.9});
     const dome=new THREE.Mesh(new THREE.LatheGeometry(prof,64),goldMat);
     dome.position.y=domeBase; dome.castShadow=true; G.add(dome);
     /* هالة دافية حوالين القبة: بلانين متقاطعين additive — دروان واحد زيادة بس */
@@ -2728,6 +2769,11 @@ function buildClub(){
       const hp=new THREE.Mesh(new THREE.PlaneGeometry(DH*3.0,DH*3.0),haloMat);
       hp.position.y=domeBase+DH*0.52; hp.rotation.y=i*Math.PI/2; hp.renderOrder=3; G.add(hp);
     }
+    /* هالة بتبص للكاميرا دايمًا (سبريت) — مش بلانين متقاطعين بتبان كروت من الجناب */
+    const haloMat2=new THREE.SpriteMaterial({map:haloTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.55,fog:false});
+    const haloS=new THREE.Sprite(haloMat2);
+    haloS.position.set(0,domeBase+DH*0.52,0); haloS.scale.set(DH*2.7,DH*2.4,1); haloS.renderOrder=4; G.add(haloS);
+    window.__HALO=haloMat2;
     const ribMat=new THREE.MeshStandardMaterial({color:0xf0c960,metalness:0.55,roughness:0.30,envMapIntensity:0.95,
       emissive:0xffd47a,emissiveIntensity:0.62});
     const ribV=[], ribI=[];
@@ -2784,6 +2830,62 @@ function buildClub(){
       const st=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.20*(i+1),0.44),MAT.stoneDark);
       st.position.set(ex,0.10*(i+1),ez+1.9+i*0.44); st.castShadow=true; st.receiveShadow=true; G.add(st);
     }
+    /* ===== مدخل واضح: يافطة + فانوسين + بركة نور + سهم بيشد العين ===== */
+    try{
+      /* فتحة الباب منوّرة من جوه (شكل قوس مش مستطيل) */
+      doorGlow.material.opacity=0.42;
+      const innerGlow=new THREE.Mesh(new THREE.ShapeGeometry(archPath(THREE.Shape,2.35,3.95,0),14),
+        new THREE.MeshBasicMaterial({color:0xffcf8e,transparent:true,opacity:0.34,toneMapped:false,side:THREE.DoubleSide}));
+      innerGlow.position.set(ex,0.06,ez+1.235); G.add(innerGlow);
+      /* يافطة «الجامع» فوق القوس */
+      const scv=document.createElement('canvas'); scv.width=512; scv.height=160;
+      const sx2=scv.getContext('2d');
+      const sgr=sx2.createLinearGradient(0,0,0,160); sgr.addColorStop(0,'#123a2e'); sgr.addColorStop(1,'#0a2018');
+      sx2.fillStyle=sgr; sx2.fillRect(0,0,512,160);
+      sx2.strokeStyle='#e9c777'; sx2.lineWidth=7; sx2.strokeRect(9,9,494,142);
+      sx2.fillStyle='#f6dfa4'; sx2.textAlign='center'; sx2.textBaseline='middle';
+      sx2.font='900 78px Cairo, system-ui, sans-serif'; sx2.fillText('الجامع',256,84);
+      const sTex=new THREE.CanvasTexture(scv); sTex.colorSpace=THREE.SRGBColorSpace; sTex.anisotropy=MAXA;
+      const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(3.1,0.97),
+        new THREE.MeshBasicMaterial({map:sTex,toneMapped:false}));
+      signMesh.position.set(ex,5.55,ez+1.30); G.add(signMesh);
+      window.__MOSQUESIGNMAT=signMesh.material;
+      /* فانوسين على جنب القوس */
+      const lanGlass=new THREE.MeshStandardMaterial({color:0xffe0ac,emissive:0xffbe6a,emissiveIntensity:1.5,roughness:0.35,metalness:0.05});
+      window.__MOSQUELANMAT=lanGlass;
+      [-2.55,2.55].forEach(function(dx){
+        const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.55,6),MAT.bronze);
+        arm.rotation.z=Math.PI/2; arm.position.set(ex+dx-0.22,3.62,ez+1.34); G.add(arm);
+        const cage=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.22,0.44,8),lanGlass);
+        cage.position.set(ex+dx,3.34,ez+1.34); G.add(cage);
+        const capT=new THREE.Mesh(new THREE.ConeGeometry(0.26,0.20,8),MAT.bronze);
+        capT.position.set(ex+dx,3.62,ez+1.34); G.add(capT);
+        const capB=new THREE.Mesh(new THREE.ConeGeometry(0.20,0.12,8),MAT.bronze);
+        capB.position.set(ex+dx,3.10,ez+1.34); capB.rotation.x=Math.PI; G.add(capB);
+      });
+      /* بركة نور دافية على الأرض قدام السلم */
+      const dPool=new THREE.Mesh(new THREE.PlaneGeometry(8.0,7.0),
+        new THREE.MeshBasicMaterial({map:poolTex('#ffd2a0'),transparent:true,opacity:0.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+      dPool.rotation.x=-Math.PI/2; dPool.position.set(ex,0.045,ez+4.0); dPool.renderOrder=2; G.add(dPool);
+      window.__MOSQUEPOOLMAT=dPool.material;
+      /* ضوء حقيقي من الباب للشارع */
+      const dLight=new THREE.PointLight(0xffd2a0,0,16,1.6);
+      dLight.position.set(ex,2.3,ez+1.6); G.add(dLight);
+      (window.__MOSQUELIGHTS=window.__MOSQUELIGHTS||[]).push(dLight);
+      /* سهم ذهبي بيهبط ويطلع فوق القوس */
+      const arMat=new THREE.MeshBasicMaterial({color:0xffd77a,transparent:true,opacity:0.85,toneMapped:false,depthWrite:false});
+      const arrow=new THREE.Mesh(new THREE.ConeGeometry(0.46,0.72,4),arMat);
+      arrow.rotation.x=Math.PI; arrow.position.set(ex,6.75,ez+1.5); G.add(arrow);
+      const arrow2=new THREE.Mesh(new THREE.ConeGeometry(0.46,0.72,4),arMat);
+      arrow2.rotation.x=Math.PI; arrow2.position.set(ex,7.55,ez+1.5); G.add(arrow2);
+      window.__DOORMARK=arrow; window.__DOORMARK2=arrow2;
+      /* عمودين نور دافيين حوالين المدخل على الواجهة */
+      const wMat=new THREE.MeshStandardMaterial({color:0xffe8c0,emissive:0xffc98a,emissiveIntensity:1.2,roughness:0.5});
+      [-3.9,3.9].forEach(function(dx){
+        const st2=new THREE.Mesh(new THREE.BoxGeometry(0.22,3.2,0.16),wMat);
+        st2.position.set(ex+dx,3.4,ez+1.30); G.add(st2);
+      });
+    }catch(e){ window.__MOSQUEDOORERR=String(e); }
     [-2.1,2.1].forEach(function(dx){
       const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,3.0,8),MAT.metal);
       bar.position.set(ex+dx,1.6,ez+3.0); bar.rotation.x=Math.PI/2-0.42; G.add(bar);
@@ -2829,7 +2931,7 @@ function buildClub(){
           d[i]=(nx/ln*0.5+0.5)*255; d[i+1]=(ny/ln*0.5+0.5)*255; d[i+2]=(nz/ln*0.5+0.5)*255; d[i+3]=255;
         }
         out.putImageData(img,0,0);
-        const t=new THREE.CanvasTexture(sc); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t;
+        const t=new THREE.CanvasTexture(sc); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=MAXA; return t;
       }
       /* رخام العمدان: عروق + لمعة متغيرة + ظل مخبوز عند القاعدة */
       const marbleTex=mTex(512,512,function(x,w,h){
@@ -2890,18 +2992,42 @@ function buildClub(){
       }
       /* --- السجادة: أحمر غامق بخطوط ذهبية طولية وعرضية --- */
       const carpetTex=mTex(512,512,function(x,w,h){
-        x.fillStyle='#310606'; x.fillRect(0,0,w,h);
-        for(let i=0;i<9000;i++){ x.fillStyle='rgba('+(Math.random()<0.5?'124,32,32':'76,18,18')+',0.22)'; x.fillRect(Math.random()*w,Math.random()*h,2,2); }
-        x.strokeStyle='#c9a23e'; x.lineWidth=3;
-        for(let i=1;i<10;i++){ const px=i*w/10; x.beginPath(); x.moveTo(px,0); x.lineTo(px,h); x.stroke(); }
-        x.lineWidth=2;
-        for(let i=1;i<6;i++){ const py=i*h/6; x.beginPath(); x.moveTo(0,py); x.lineTo(w,py); x.stroke(); }
-        x.strokeStyle='#e8cf86'; x.lineWidth=6; x.strokeRect(5,5,w-10,h-10);
+        x.fillStyle='#3a0a0a'; x.fillRect(0,0,w,h);
+        /* ألياف الصوف: خصلات قصيرة باتجاهات مختلفة بدل شبكة خطوط حادة */
+        for(let i=0;i<16000;i++){
+          const px=Math.random()*w, py=Math.random()*h, an=(Math.random()-0.5)*0.7;
+          x.save(); x.translate(px,py); x.rotate(an);
+          const rr=(86+Math.random()*74)|0, gg=(16+Math.random()*26)|0, bb=(16+Math.random()*26)|0;
+          x.fillStyle='rgba('+rr+','+gg+','+bb+','+(0.08+Math.random()*0.16).toFixed(2)+')';
+          x.fillRect(0,0,1+Math.random()*6,1); x.restore();
+        }
+        /* نسيج خفيف: خطوط رقيقة متداخلة، مش شبكة */
+        for(let i=0;i<w;i+=2){ x.fillStyle='rgba(0,0,0,0.05)'; x.fillRect(i,0,1,h); }
+        for(let j=0;j<h;j+=6){ x.fillStyle='rgba(255,190,150,0.025)'; x.fillRect(0,j,w,1); }
+        /* حواف ذهبية ناعمة (مش خطوط حادة) */
+        x.strokeStyle='rgba(201,162,62,0.55)'; x.lineWidth=7; x.strokeRect(16,16,w-32,h-32);
+        x.strokeStyle='rgba(232,207,134,0.35)'; x.lineWidth=3; x.strokeRect(30,30,w-60,h-60);
+        /* بقع استخدام: اختلاف لون خفيف */
+        for(let i=0;i<26;i++){
+          const rr=30+Math.random()*90, px=Math.random()*w, py=Math.random()*h;
+          const gg2=x.createRadialGradient(px,py,0,px,py,rr);
+          gg2.addColorStop(0,'rgba('+((Math.random()<0.5)?'120,26,26':'40,8,8')+',0.10)');
+          gg2.addColorStop(1,'rgba(60,12,12,0)');
+          x.fillStyle=gg2; x.beginPath(); x.arc(px,py,rr,0,Math.PI*2); x.fill();
+        }
       });
-      carpetTex.wrapS=carpetTex.wrapT=THREE.RepeatWrapping; carpetTex.repeat.set(2,1.5); carpetTex.anisotropy=8;
+      carpetTex.wrapS=carpetTex.wrapT=THREE.RepeatWrapping; carpetTex.repeat.set(1,1); carpetTex.anisotropy=MAXA;
       const carpet=new THREE.Mesh(new THREE.PlaneGeometry(iw,id),
-        new THREE.MeshStandardMaterial({map:carpetTex,color:0xa08282,roughness:0.96,metalness:0.0,
-          normalMap:nrmTex(carpetTex.image,1.4),normalScale:new THREE.Vector2(0.5,0.5)}));
+        new THREE.MeshStandardMaterial({map:carpetTex,color:0x94797a,roughness:1.0,metalness:0.0,
+          normalMap:nrmTex(carpetTex.image,2.2),normalScale:new THREE.Vector2(0.85,0.85),
+          roughnessMap:mTex(256,256,function(x,w,h){
+            x.fillStyle='#f0f0f0'; x.fillRect(0,0,w,h);
+            for(let i=0;i<9000;i++){
+              const px=Math.random()*w, py=Math.random()*h;
+              x.fillStyle='rgba('+((150+Math.random()*105)|0)+',0,0,0.35)';
+              x.fillRect(px,py,1+Math.random()*4,1);
+            }
+          })}));
       carpet.rotation.x=-Math.PI/2; carpet.position.y=fy; carpet.receiveShadow=true; G.add(carpet);
       /* AO: ظل تلامس على الأرض عند الحيطان + تحت العمدان + تحت البلاطة */
       edgeShad(0,-id/2+1.1,iw,2.2,0,1.0);
@@ -2948,6 +3074,19 @@ function buildClub(){
       nichAO.position.set(0,fy+1.85,-id/2-0.63); G.add(nichAO);
       /* نصف قبة المحراب: بتدّي عمق حقيقي حتى لو الكاميرا قصادها بالظبط */
       /* إطار داخلي متدرّج جوّا التجويف: بيدّي إحساس العمق من قدام مباشرة */
+      /* لمبات صغيرة معلّقة جوّا المحراب */
+      [[-0.45],[0.0],[0.45]].forEach(function(q){
+        const lampY=fy+2.55;
+        const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.45,5),
+          new THREE.MeshStandardMaterial({color:0x2b2118,roughness:0.6}));
+        cord.position.set(q[0],lampY+0.22,-id/2-0.18); G.add(cord);
+        const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),
+          new THREE.MeshBasicMaterial({color:0xffe2b0,toneMapped:false}));
+        bulb.position.set(q[0],lampY,-id/2-0.18); G.add(bulb);
+        const cap=new THREE.Mesh(new THREE.ConeGeometry(0.10,0.10,10),
+          new THREE.MeshStandardMaterial({color:0xb08a3e,roughness:0.3,metalness:0.9}));
+        cap.position.set(q[0],lampY+0.09,-id/2-0.18); G.add(cap);
+      });
       const innerArch=new THREE.Mesh(archFrameGeo(2.22,3.34,0.11,0.07),
         new THREE.MeshStandardMaterial({color:0x8b7c60,roughness:0.92}));
       innerArch.position.set(0,fy+0.02,-id/2-0.30); G.add(innerArch);
@@ -2976,7 +3115,9 @@ function buildClub(){
         sl.position.set(gq[0],galY,gq[1]); G.add(sl);
       });
       /* درابزين: قوائم صغيرة instanced + يد */
-      const balGeo=new THREE.CylinderGeometry(0.035,0.035,0.72,6);
+      const balProf=[[0.052,0],[0.070,0.05],[0.042,0.13],[0.034,0.30],[0.040,0.40],[0.062,0.50],[0.072,0.58],[0.050,0.66],[0.068,0.72]]
+        .map(function(q){ return new THREE.Vector2(q[0],q[1]); });
+      const balGeo=new THREE.LatheGeometry(balProf,10);
       const balMat=new THREE.MeshStandardMaterial({color:0xcbb887,roughness:0.8});
       const balPts=[];
       for(let i=0;i<=30;i++){ const t=i/30; balPts.push([-iw/2+galW+t*(iw-galW*2), galY+0.13+0.36, id/2-galW*0.5]); balPts.push([-iw/2+galW+t*(iw-galW*2), galY+0.13+0.36, -id/2+galW*0.5]); }
@@ -3109,16 +3250,27 @@ function buildClub(){
         new THREE.MeshStandardMaterial({color:0xf6ecd0,roughness:0.95,side:THREE.DoubleSide}));
       inDrum.position.y=fy+wallH-0.42+inDrumH/2; G.add(inDrum);
       const winMat=new THREE.MeshBasicMaterial({color:0xffd28a,toneMapped:false});
-      const winGeo=new THREE.PlaneGeometry(0.62,1.15);
+      const winGeo=new THREE.PlaneGeometry(0.92,1.66);
       const winN=24, wins=new THREE.InstancedMesh(winGeo,winMat,winN);
       const WM=new THREE.Matrix4(), WQ=new THREE.Quaternion(), WV=new THREE.Vector3(), WS=new THREE.Vector3(1,1,1);
       for(let i=0;i<winN;i++){
         const a=i/winN*Math.PI*2;
         WQ.setFromEuler(new THREE.Euler(0,-a+Math.PI/2,0));
-        WV.set(Math.cos(a)*(inR-0.06), fy+wallH-0.42+inDrumH*0.55, Math.sin(a)*(inR-0.06));
+        WV.set(Math.cos(a)*(inR-0.55), fy+wallH-0.42+inDrumH*0.30, Math.sin(a)*(inR-0.55));
         WM.compose(WV,WQ,WS); wins.setMatrixAt(i,WM);
       }
       wins.instanceMatrix.needsUpdate=true; wins.frustumCulled=false; G.add(wins);
+      /* نور دافي بيسقط من الشبابيك على الطبل — باندر additive خفيف، عشان الشبابيك تتحس من الأرض */
+      try{
+        const spCv=document.createElement('canvas'); spCv.width=4; spCv.height=64;
+        const sc2=spCv.getContext('2d'); const sg=sc2.createLinearGradient(0,0,0,64);
+        sg.addColorStop(0,'rgba(255,206,140,0.55)'); sg.addColorStop(0.55,'rgba(255,196,120,0.22)'); sg.addColorStop(1,'rgba(255,190,110,0)');
+        sc2.fillStyle=sg; sc2.fillRect(0,0,4,64);
+        const spT=new THREE.CanvasTexture(spCv); spT.colorSpace=THREE.SRGBColorSpace;
+        const band=new THREE.Mesh(new THREE.CylinderGeometry(inR-0.20,inR-0.20,inDrumH*0.70,44,1,true),
+          new THREE.MeshBasicMaterial({map:spT,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,opacity:0.55}));
+        band.position.y=fy+wallH-0.42+inDrumH*0.34-inDrumH*0.35; band.renderOrder=2; G.add(band);
+      }catch(e){}
       /* --- القبة من جوه (كريمي) --- */
       const inProf=[];
       for(let i=0;i<=32;i++){ const t=i/32; const r=inR*Math.pow(Math.cos(t*Math.PI/2),0.80); inProf.push(new THREE.Vector2(Math.max(0.001,r), (DH*inR/DR)*t)); }
@@ -3128,7 +3280,7 @@ function buildClub(){
       /* --- النجفة: كتلة معدنية غامقة + براعات منحنية على مستويين + لمبات + مدلاة --- */
       const chY=fy+6.05, ch=new THREE.Group(); ch.position.set(0,chY,0); ch.scale.setScalar(0.86); G.add(ch);
       const chMat=new THREE.MeshStandardMaterial({color:0x2b2118,roughness:0.5,metalness:0.8});
-      const chGold=new THREE.MeshStandardMaterial({color:0x6b5124,roughness:0.42,metalness:0.85});
+      const chGold=new THREE.MeshStandardMaterial({color:0xb08a3e,roughness:0.28,metalness:0.92});
       const chTop=fy+wallH-0.42+inDrumH+1.2;
       const chain=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,chTop-chY,6),chMat);
       chain.position.y=(chTop-chY)/2; ch.add(chain);
@@ -3172,6 +3324,21 @@ function buildClub(){
       arms.instanceMatrix.needsUpdate=true; cups.instanceMatrix.needsUpdate=true; bulbs.instanceMatrix.needsUpdate=true;
       arms.frustumCulled=cups.frustumCulled=bulbs.frustumCulled=false;
       ch.add(arms); ch.add(cups); ch.add(bulbs);
+      /* زجاج اللمبات: كاس شفاف حوالين كل لمبة */
+      const shadeGeo=new THREE.SphereGeometry(0.13,10,8,0,Math.PI*2,0,Math.PI*0.62);
+      const shadeMat=new THREE.MeshStandardMaterial({color:0xfff2d8,roughness:0.12,metalness:0.0,
+        transparent:true,opacity:0.42,emissive:0xffcf8f,emissiveIntensity:0.75,side:THREE.DoubleSide});
+      const shades=new THREE.InstancedMesh(shadeGeo,shadeMat,tot);
+      ai=0;
+      tiers.forEach(function(t){
+        for(let i=0;i<t.n;i++){
+          const a=i/t.n*Math.PI*2;
+          AQ.setFromEuler(new THREE.Euler(Math.PI,0,0));
+          AV.set(Math.cos(a)*t.r,t.y+0.02,Math.sin(a)*t.r);
+          AM.compose(AV,AQ,AS); shades.setMatrixAt(ai,AM); ai++;
+        }
+      });
+      shades.instanceMatrix.needsUpdate=true; shades.frustumCulled=false; ch.add(shades);
       /* المدلاة تحت */
       const dropC=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.46,12),chGold); dropC.position.y=-0.95; dropC.rotation.x=Math.PI; ch.add(dropC);
       const dropS=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),chMat); dropS.position.y=-1.30; ch.add(dropS);
@@ -3242,6 +3409,28 @@ function buildClub(){
       }
       chairs.instanceMatrix.needsUpdate=true; cbacks.instanceMatrix.needsUpdate=true;
       chairs.frustumCulled=cbacks.frustumCulled=false; G.add(chairs); G.add(cbacks);
+      /* --- AO ناعم تحت الكراسي — يخليهم قاعدين على الأرض مش طايرين --- */
+      try{
+        const aoCv=document.createElement('canvas'); aoCv.width=aoCv.height=128;
+        const ac=aoCv.getContext('2d');
+        const ag=ac.createRadialGradient(64,64,3,64,64,62);
+        ag.addColorStop(0,'rgba(0,0,0,0.66)'); ag.addColorStop(0.5,'rgba(0,0,0,0.34)'); ag.addColorStop(1,'rgba(0,0,0,0)');
+        ac.fillStyle=ag; ac.fillRect(0,0,128,128);
+        const aoT=new THREE.CanvasTexture(aoCv); aoT.colorSpace=THREE.SRGBColorSpace;
+        const aoMat=new THREE.MeshBasicMaterial({map:aoT,transparent:true,depthWrite:false,opacity:0.9});
+        const aoMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.0,1.0),aoMat,chN);
+        const aq2=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0));
+        for(let i=0;i<chN;i++){
+          const side=(i<chN/2)?-1:1, k=i%(chN/2);
+          const px0=side*(iw/2-galW-1.0), pz0=-id/2+1.6+k*0.95;
+          AV.set(px0,fy+0.016,pz0); AM.compose(AV,aq2,AS); aoMesh.setMatrixAt(i,AM);
+        }
+        aoMesh.instanceMatrix.needsUpdate=true; aoMesh.frustumCulled=false; aoMesh.renderOrder=2; G.add(aoMesh);
+        /* ظل تلامس تحت رف المصاحف على الحيطة */
+        const aoShelf=new THREE.Mesh(new THREE.PlaneGeometry(1.05,5.5),aoMat);
+        aoShelf.rotation.x=-Math.PI/2; aoShelf.position.set(iw/2-0.26,fy+0.016,1.4);
+        aoShelf.renderOrder=2; G.add(aoShelf);
+      }catch(e){}
       /* --- ساعة على الحيطة + محراب على حيطة القبلة --- */
       const clk=new THREE.Group(); clk.position.set(2.3,fy+3.3,-id/2+0.06); G.add(clk);
       const clkRim=new THREE.Mesh(new THREE.TorusGeometry(0.40,0.055,8,26),new THREE.MeshStandardMaterial({color:0xb8912f,roughness:0.45,metalness:0.7}));
@@ -3265,12 +3454,16 @@ function buildClub(){
   const MQ=buildMosque(MX,MZ);
   MQ.rotation.y=Math.PI/2;      /* المدخل على +Z محلي = ناحية الشارع */
   g.add(MQ);
-  /* حدود الجامع بالحيط بس، والباب مفتوح عند z 318.1..320.7 */
-  addSolid(MX-7.6,MZ-9.5,MX-7.0,MZ+9.5);
-  addSolid(MX-7.6,MZ-9.5,MX+7.0,MZ-8.9);
-  addSolid(MX-7.6,MZ+8.9,MX+7.0,MZ+9.5);
-  addSolid(MX-7.6,MZ-9.5,MX-6.9,MZ+2.1);
-  addSolid(MX-7.6,MZ+4.7,MX-6.9,MZ+9.5);
+  /* حدود الجامع: الحيطة اللي على الشارع (ناحية +X) مقفولة، والفتحة الوحيدة
+     هي باب المدخل عند z 318.1..320.7. الضهر والجناب مقفولين بالكامل. */
+  addSolid(MX-7.6,MZ-9.5,MX-7.0,MZ+9.5);          /* الضهر */
+  addSolid(MX-7.6,MZ-9.5,MX+7.0,MZ-8.9);          /* جنب */
+  addSolid(MX-7.6,MZ+8.9,MX+7.0,MZ+9.5);          /* جنب */
+  addSolid(MX+6.4,MZ-9.5,MX+7.0,MZ+2.1);          /* الواجهة قبل الباب */
+  addSolid(MX+6.4,MZ+4.7,MX+7.0,MZ+9.5);          /* الواجهة بعد الباب */
+  /* دعامتين المدخل: يمنعوا الدخول من جنب القوس */
+  addSolid(MX+6.3,MZ+1.9,MX+7.1,MZ+2.35);
+  addSolid(MX+6.3,MZ+4.45,MX+7.1,MZ+4.9);
   /* ---- إضاءة الجامع بالليل: 4 كشافات أرضية حقيقية على الواجهة (من غير
      ظل) + 6 لمبات على حرف الصحن (انبعاث + بركة نور مزيّفة) ---- */
   try{
@@ -3333,8 +3526,8 @@ function buildClub(){
     if(typeof window.__skyTick==='function') window.__skyTick();
   }catch(e){ window.__MNIGHTERR=String(e); }
   /* أكشاك بيضا قصاد الجامع */
-  [[-12,306],[-12,312],[-12,318]].forEach(function(k){ kiosk(k[0],k[1],Math.PI/2,0xf3efe4,null).scale.set(0.8,0.8,0.8); });
-  bin(-9,309,0x2f7a3a); bin(-9,315,0xb03a2e);
+  [[-12,303],[-12,309]].forEach(function(k){ kiosk(k[0],k[1],Math.PI/2,0xf3efe4,null).scale.set(0.8,0.8,0.8); });
+  bin(-9,304,0x2f7a3a); bin(-9,311,0xb03a2e);
 
   /* ---------- 4) الشارع الداخلي (كوبلستون) ---------- */
   ground(16,52,std({map:cTex('cobble',6,20),color:0xc3bdae,roughness:0.28,metalness:0.10,envMapIntensity:1.7}),0,357,0.035);
@@ -3579,11 +3772,11 @@ function buildClub(){
   }
 
   /* ---------- 10) شجر ونور على الممرات ---------- */
-  [[-14,282,'tree'],[14,282,'tree'],[-16,300,'palm'],[16,300,'palm'],[-12,320,'tree'],[12,326,'palm'],
+  [[-14,282,'tree'],[14,282,'tree'],[-16,300,'palm'],[16,300,'palm'],[-12,329,'tree'],[12,326,'palm'],
    [-44,290,'palm'],[44,290,'palm'],[-44,310,'tree'],[44,340,'tree'],[-12,368,'tree'],[12,372,'palm'],
    [-44,384,'tree'],[44,384,'palm'],[-12,396,'palm'],[12,396,'tree'],[-44,400,'tree'],[44,404,'tree']]
    .forEach(function(t){ tree(t[0],t[1],1.0,t[2]); });
-  [[-6,290],[6,290],[-6,340],[6,340],[-6,390],[6,390],[-20,320],[20,320]].forEach(function(p){ lamp(p[0],p[1]); });
+  [[-6,290],[6,290],[-6,340],[6,340],[-6,390],[6,390],[-13,330],[20,320]].forEach(function(p){ lamp(p[0],p[1]); });
   bench(-6,306,-Math.PI/2); bench(6,306,Math.PI/2); bench(-6,362,0); bench(6,362,Math.PI);
 
   /* مقاس النادي مقفول على 1.0 — أي حاجة بتتربط بيه ما تتغيرش من غير ما نعرف */
@@ -4573,7 +4766,7 @@ function labanBagTex(){
   c.beginPath(); c.arc(128,196,38,0,Math.PI*2); c.fillStyle='#1b4fa0'; c.fill();
   c.fillStyle='#ffffff'; c.font='900 34px Cairo, sans-serif'; c.fillText('لبن',128,198);
   c.strokeStyle='#1b4fa0'; c.lineWidth=6; c.beginPath(); c.arc(128,44,20,Math.PI*0.15,Math.PI*0.85); c.stroke();
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; return t;
 }
 /* شنطة كرتون أزرق بمقبض — دي اللي بتطلع في إيد الزبون */
 function labanCarrierTex(){
@@ -4590,7 +4783,7 @@ function labanCarrierTex(){
   c.strokeStyle='#7fb6e8'; c.lineWidth=3; c.beginPath(); c.arc(128,120,26,0,Math.PI*2); c.stroke();
   c.fillStyle='#ffffff'; c.font='900 22px Cairo, sans-serif'; c.fillText('لبن',128,120);
   c.fillStyle='#dbe8f7'; c.font='700 17px system-ui, sans-serif'; c.fillText('ELMO\'ADABA',128,178);
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; return t;
 }
 function labanCarrierBag(){
   const g=new THREE.Group();
@@ -4897,7 +5090,7 @@ window.LABAN_EAT=function(sec){
       let mat=new THREE.MeshLambertMaterial({color:0xcaa24a});
       if(texUrl){
         const tx=new THREE.TextureLoader().load(texUrl);
-        tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=4;
+        tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=MAXA;
         mat=new THREE.MeshLambertMaterial({map:tx});
       }
       /* علبة بستاشيو: جسم كريمي + شفة خضرا من فوق ومن تحت، والوش عليه صورة الأكل */
@@ -5422,7 +5615,7 @@ window.LABAN_POSE_TICK=function(){
     [[L/2+0.012,1],[-(L/2+0.012),-1]].forEach(function(side,si){
       const url=PTEX[(si===0?4:2)%Math.max(1,PTEX.length)];
       let mat=new THREE.MeshLambertMaterial({color:0x1b4fa0});
-      if(url){ const t=ld.load(url); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; mat=new THREE.MeshLambertMaterial({map:t}); }
+      if(url){ const t=ld.load(url); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXA; mat=new THREE.MeshLambertMaterial({map:t}); }
       const p=new THREE.Mesh(new THREE.PlaneGeometry(W*0.92,H*0.86), mat);
       p.position.set(0, H*0.55, side[0]);
       if(side[1]<0) p.rotation.y=Math.PI;
@@ -5668,7 +5861,16 @@ function buildMashaya(){
 
   /* ---- props: palms, benches, lamps, bins, kiosks, boats ---- */
   const PALM_END=Z0+LEN-6;
-  for(let z=Z0+8;z<PALM_END;z+=15) G.add(mashAdd('palm',XW-0.75,LOW,z,Math.random()*6.28));
+  for(let z=Z0+8;z<PALM_END;z+=15){ const _pz=z; G.add(mashAdd('palm',XW-0.75,LOW,z,Math.random()*6.28));
+    /* نور من تحت على النخل — كشاف ضيق من قعدة الشجرة لفوق، بيشتغل بالليل بس */
+    if(((z-Z0)/15|0)%4===0){
+      try{
+        const up=new THREE.SpotLight(0xffd2a0,0,16,0.55,0.85,1.3);
+        up.position.set(XW-0.95,LOW+0.30,_pz); up.target.position.set(XW-0.75,LOW+7.2,_pz);
+        G.add(up); G.add(up.target); (window.__PALMLIGHTS=window.__PALMLIGHTS||[]).push(up);
+      }catch(e){}
+    }
+  }
   for(let z=Z0+16;z<PALM_END;z+=23)  G.add(mashAdd('bench',XW-2.55,LOW,z,-Math.PI/2));
   for(let z=Z0+12;z<PALM_END;z+=27)  G.add(mashAdd('lamp',XW-3.9,LOW,z,0));
   for(let z=Z0+30;z<PALM_END;z+=41)  G.add(mashAdd('bin',XW-3.2,LOW,z,0));
@@ -5719,7 +5921,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z34';
+const BUILD='20261231z35';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -6720,12 +6922,13 @@ function loopBody(ts){
           procAmp+=(tgt-procAmp)*Math.min(1,dt*8);
           if(procAmp<0.02) procAmp=0;
           if(procAmp>0) procPhase+=dt*(2.6+2.6*_spd);
-          const sN=Math.sin(procPhase), aN=procAmp;
+          const clipW=(typeof playerWalk!=='undefined'&&playerWalk)?playerWalk.getEffectiveWeight():0;
+          const sN=Math.sin(procPhase), aN=procAmp*(1-0.85*Math.min(1,clipW));
           const _q=new THREE.Quaternion(), _ax=new THREE.Vector3(1,0,0);
           pUpL.quaternion.copy(pUpL0).multiply(_q.setFromAxisAngle(_ax, sN*0.60*aN));
           pUpR.quaternion.copy(pUpR0).multiply(_q.setFromAxisAngle(_ax,-sN*0.60*aN));
-          if(pKnL&&pKnL0) pKnL.quaternion.copy(pKnL0).multiply(_q.setFromAxisAngle(_ax, Math.max(0,Math.sin(procPhase-1.0))*0.95*aN));
-          if(pKnR&&pKnR0) pKnR.quaternion.copy(pKnR0).multiply(_q.setFromAxisAngle(_ax, Math.max(0,Math.sin(procPhase+Math.PI-1.0))*0.95*aN));
+          if(pKnL&&pKnL0) pKnL.quaternion.copy(pKnL0).multiply(_q.setFromAxisAngle(_ax, Math.pow(Math.max(0,Math.sin(procPhase-1.0)),1.5)*0.72*aN));
+          if(pKnR&&pKnR0) pKnR.quaternion.copy(pKnR0).multiply(_q.setFromAxisAngle(_ax, Math.pow(Math.max(0,Math.sin(procPhase+Math.PI-1.0)),1.5)*0.72*aN));
           if(pArmL&&pArmR){
             pArmL.quaternion.set(0.6223,-0.2903,-0.1984,0.6993).normalize().multiply(_q.setFromAxisAngle(_ax,-sN*0.34*aN));
             pArmR.quaternion.set(0.5877,0.2596,0.1377,0.7538).normalize().multiply(_q.setFromAxisAngle(_ax, sN*0.34*aN));
@@ -6845,6 +7048,7 @@ function blockedAt(x,z){
   }catch(e){}
   return false;
 }
+try{ window.__BLOCKED=blockedAt; }catch(e){}
 function camFollow(dt){
   const px=inTuk?tuk.position.x:player.position.x, pz=inTuk?tuk.position.z:player.position.z;
   if(inTuk) yaw=tuk.rotation.y;
@@ -6880,6 +7084,17 @@ function camFollow(dt){
   if(ev){ camera.lookAt(ev.tx,ev.ty,ev.tz); } else if(inTuk){ camera.lookAt(px,1.15,pz); } else { camera.lookAt(px,2.0,pz); }
   try{ window.__CAMDBG={eatOn:!!eatOn,ev:!!ev,inside:!!S.inside,tuk:!!inTuk,cam:[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)],tgt:[+(ev?ev.tx:0).toFixed(2),+(ev?ev.ty:0).toFixed(2),+(ev?ev.tz:0).toFixed(2)] }; }catch(e){}
   if(skyDome){ skyDome.position.x=camera.position.x; skyDome.position.z=camera.position.z; }
+  /* سهم المدخل: بيهبط ويطلع، وبيخف لما تقرب من الباب */
+  try{
+    if(window.__DOORMARK){
+      const tb=Math.sin(performance.now()*0.0022)*0.18;
+      window.__DOORMARK.position.y=6.75+tb; if(window.__DOORMARK2) window.__DOORMARK2.position.y=7.55+tb;
+      const pd=Math.hypot(player.position.x-(-15.8),player.position.z-319.4);
+      const vis=Math.min(1,Math.max(0,(pd-4.0)/9.0));
+      window.__DOORMARK.material.opacity=0.20+0.62*vis;
+      if(window.__DOORMARK2) window.__DOORMARK2.material.opacity=0.12+0.34*vis;
+    }
+  }catch(e){}
   try{ window.__CAM=camera; window.__SCENE=street; if(window.__photo){ var ph=window.__photo; camera.position.set(ph.x,ph.y,ph.z); if(ph.fov){ camera.fov=ph.fov; camera.updateProjectionMatrix(); } camera.lookAt(ph.tx,ph.ty,ph.tz); } }catch(e){}
   try{ window.__PLAYER=player; window.__CAM=camera; window.__INTRUK=!!inTuk; }catch(e){}
   /* ===== بلوم خفيف على الفوانيس + موشن بلور على السرعات العالية ===== */
@@ -6890,7 +7105,7 @@ function camFollow(dt){
     if(!window.__COMP){
       const composer=new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene3D,camera));
-      const bloom=new UnrealBloomPass(new THREE.Vector2(Math.max(200,innerWidth*0.5),Math.max(160,innerHeight*0.5)),0.16,0.35,0.97);
+      const bloom=new UnrealBloomPass(new THREE.Vector2(Math.max(200,innerWidth*0.5),Math.max(160,innerHeight*0.5)),0.14,0.50,0.86);
       composer.addPass(bloom);
       const after=null;
       composer.addPass(new OutputPass());
@@ -6904,7 +7119,7 @@ function camFollow(dt){
     window.__CAMPREV.copy(cp);
     window.__CMOV=moved;
     if(C.after) C.after.enabled=(moved>0.16);
-    C.bloom.strength=0.16;
+    C.bloom.strength=(window.__BLOOMK!==undefined?window.__BLOOMK:0.16);
     C.composer.render();
   }catch(e){ renderer.render(scene3D,camera); }
   if(PERFMODE){ const RI=renderer.info.render; window.__STAT={calls:RI.calls,tris:RI.triangles,ms:+(performance.now()-__PT0).toFixed(2)}; }
