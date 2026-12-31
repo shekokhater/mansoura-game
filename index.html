@@ -1689,7 +1689,7 @@ function buildClub(){
     const WALKERS=[];
     /* طول الراجل الطبيعي في عالم اللعبة: اللاعب نفسه متظبط على 2.83، فالحارس يمشي معاه */
     const GMODELH=1.903;            /* طول موديل الحارس قبل التكبير */
-    const GH=2.66;                  /* الطول النهائي في اللعبة — مقاس اللاعب نفسه 1.95-2.0 */
+    const GH=2.20;                  /* الطول النهائي في اللعبة — مقاس اللاعب نفسه 1.95-2.0 */
     const GBASE=GH/GMODELH;         /* معامل التكبير الأساسي */
     /* [x, z, اتجاه بالدرجات, معامل طول] — صف واقف على الرصيف في وش البوابة، بيواجه الشارع */
     const GSPOTS=[
@@ -1721,7 +1721,7 @@ function buildClub(){
       GSPOTS.forEach(function(q){
         const c=skClone(guardProto.scene);
         const k=GBASE*(q[3]||1);
-        c.scale.setScalar(k);
+        c.scale.setScalar(k); c.userData.baseK=k;
         c.position.set(q[0], 0.952*k+0.02, q[1]);
         c.rotation.y=q[2]*Math.PI/180;
         c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
@@ -1735,7 +1735,7 @@ function buildClub(){
         const route=GROUTES[pl[0]];
         const c=skClone(guardProto.scene);
         const k=GBASE*0.99;
-        c.scale.setScalar(k);
+        c.scale.setScalar(k); c.userData.baseK=k;
         c.position.set(route[0][0], 0.952*k+0.02, route[0][1]);
         c.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
         guardGrp.add(c);
@@ -1745,6 +1745,20 @@ function buildClub(){
         WALKERS.push({o:c, light:lc2, route:route, i:1, sp:1.35, mx:null});
       });
       window.__WALKERS=WALKERS.length;
+      if(!window.__GWfit){ window.__GWfit=setInterval(function(){
+        try{
+          const ws=guardGrp.getWorldScale(new THREE.Vector3()).x||1;
+          if(!(ws>0.01)) return;
+          guardGrp.children.forEach(function(o){
+            if(o.userData.isLight||!o.userData.baseK) return;
+            const kl=o.userData.baseK/ws;
+            if(Math.abs(o.scale.x-kl)>1e-4){
+              o.scale.setScalar(kl); o.position.y=0.952*kl+0.02;
+              if(o.userData.light){ o.userData.light.scale.setScalar(kl); o.userData.light.position.y=o.position.y; }
+            }
+          });
+        }catch(e){}
+      },700); }
       window.__GWMIX=npcMixers;
       window.__GW={walkers:WALKERS, grp:guardGrp};
     }
@@ -1767,8 +1781,14 @@ function buildClub(){
       }
       if((gwTick._n=(gwTick._n||0)+1)%20===0){
         try{
+          const WS=guardGrp.getWorldScale(new THREE.Vector3()).x||1;
           guardGrp.children.forEach(function(o){
             if(o.userData.isLight) return;
+            if(o.userData.baseK && WS>0.01){
+              const kl=o.userData.baseK/WS;
+              if(Math.abs(o.scale.x-kl)>1e-4){ o.scale.setScalar(kl); o.position.y=0.952*kl+0.02;
+                if(o.userData.light){ o.userData.light.scale.setScalar(kl); o.userData.light.position.y=o.position.y; } }
+            }
             const dx=o.position.x-px, dz=o.position.z-pz, d2=dx*dx+dz*dz;
             const far=d2>(60*60), mid=d2>(16*16), near=d2<(20*20);
             o.visible=!mid && !far;                       /* كامل التفاصيل للقريب بس */
@@ -4187,7 +4207,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231w';
+const BUILD='20261231x';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
