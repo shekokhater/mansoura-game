@@ -2770,6 +2770,42 @@ function loadPlayerModel(){
         try{ window.__PMIX=playerMixer; window.__PW=playerWalk; window.__PI=playerIdle; window.__PR=playerRun; window.__RUNCLIP=runClip?runClip.name:'none'; }catch(e){}
         if(playerWalk&&playerIdle){ playerWalk.play(); playerIdle.play(); playerIdle.setEffectiveWeight(1); playerWalk.setEffectiveWeight(0); }
         else{ const a=playerMixer.clipAction(gl.animations[0]); a.play(); }
+        /* ---- مشية كوزندرا اللي يوسف بعتها، متعمولة retarget على هيكل اللاعب ---- */
+        try{
+          fetch('models/people/cos_walk.json?v=1').then(function(r){ return r.json(); }).then(function(CS){
+            try{
+              const C=CS.clips&&CS.clips.walk; if(!C||!playerMixer||!o) return;
+              const bn={}; o.traverse(function(b){ if(b.isBone) bn[b.name]=b; });
+              const tracks=[]; const Q=new THREE.Quaternion(), R=new THREE.Quaternion();
+              const fps=C.fps||24;
+              Object.keys(C.tracks).forEach(function(n){
+                const b=bn[n]; if(!b) return;
+                const rest=b.quaternion.clone(); const vals=C.tracks[n];
+                const arr=new Float32Array(vals.length*4);
+                const times=new Float32Array(vals.length);
+                for(let i=0;i<vals.length;i++){
+                  Q.set(vals[i][0],vals[i][1],vals[i][2],vals[i][3]);
+                  R.copy(rest).multiply(Q);
+                  arr[i*4]=R.x; arr[i*4+1]=R.y; arr[i*4+2]=R.z; arr[i*4+3]=R.w;
+                  times[i]=i/fps;
+                }
+                tracks.push(new THREE.QuaternionKeyframeTrack(n+'.quaternion',times,arr));
+              });
+              const hb=bn['mixamorigHips'];
+              if(hb&&C.hipsDelta&&C.hipsDelta.length){
+                const rp=hb.position.clone(); const n=C.hipsDelta.length;
+                const arr=new Float32Array(n*3), times=new Float32Array(n);
+                for(let i=0;i<n;i++){ arr[i*3]=rp.x+C.hipsDelta[i][0]; arr[i*3+1]=rp.y+C.hipsDelta[i][1]; arr[i*3+2]=rp.z+C.hipsDelta[i][2]; times[i]=i/fps; }
+                tracks.push(new THREE.VectorKeyframeTrack('mixamorigHips.position',times,arr));
+              }
+              const clip=new THREE.AnimationClip('coswalk',C.dur,tracks);
+              const act=playerMixer.clipAction(clip);
+              try{ if(playerWalk) playerWalk.stop(); }catch(e){}
+              playerWalk=act; playerWalk.play(); playerWalk.setEffectiveWeight(0);
+              window.__PW=playerWalk; window.__COSWALK='ok '+tracks.length+' bones '+clip.duration.toFixed(2);
+            }catch(e){ window.__COSWALK='err '+String(e); }
+          }).catch(function(e){ window.__COSWALK='fetch '+String(e); });
+        }catch(e){}
         /* مشية من NPC بنفس الهيكل لو الموديل مفيهوش Walk */
         if(!playerWalk){
           try{
@@ -4448,7 +4484,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z19';
+const BUILD='20261231z20';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
