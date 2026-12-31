@@ -1682,14 +1682,17 @@ function buildClub(){
         const a=i/7*Math.PI*2;
         const fr=new THREE.Mesh(new THREE.ConeGeometry(0.34*(s||1),2.4*(s||1),4),leaf);
         fr.position.set(x+Math.cos(a)*0.9*(s||1),h+0.5*(s||1),z+Math.sin(a)*0.9*(s||1));
-        fr.rotation.set(Math.PI/2.3,a,0.5); fr.castShadow=true; g.add(fr);
+        fr.rotation.set(Math.PI/2.3,a,0.5); fr.castShadow=true; fr.userData.foliage=1; g.add(fr);
+        (window.__FOLIAGE=window.__FOLIAGE||[]).push(fr);
       }
       return;
     }
     const c1=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5*(s||1),0),leaf);
-    c1.position.set(x,h+0.5*(s||1),z); c1.castShadow=true; g.add(c1);
+    c1.position.set(x,h+0.5*(s||1),z); c1.castShadow=true; c1.userData.foliage=1; g.add(c1);
+    (window.__FOLIAGE=window.__FOLIAGE||[]).push(c1);
     const c2=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05*(s||1),0),leaf2);
-    c2.position.set(x+0.9*(s||1),h-0.15*(s||1),z-0.5*(s||1)); c2.castShadow=true; g.add(c2);
+    c2.position.set(x+0.9*(s||1),h-0.15*(s||1),z-0.5*(s||1)); c2.castShadow=true; c2.userData.foliage=1; g.add(c2);
+    (window.__FOLIAGE=window.__FOLIAGE||[]).push(c2);
   }
   function lamp(x,z){
     cy(0.09,0.12,4.6,steel,x,2.3,z,6);
@@ -1763,6 +1766,12 @@ function buildClub(){
     r.scale.setScalar(GATE_SCALE);
     r.position.set(0,0,GZ);
     r.name='gateReal';
+    /* المظلات/القباب الشفافة بقت مصمتة — كانت بتقرأ كزجاج */
+    r.traverse(function(o){
+      if(!o.isMesh||!o.material) return;
+      const ms=Array.isArray(o.material)?o.material:[o.material];
+      ms.forEach(function(m){ if(m&&m.transparent&&m.opacity<0.95){ m.transparent=false; m.opacity=1; m.depthWrite=true; m.needsUpdate=true; } });
+    });
     /* فتحة المشي: نخفي شبك البوابة في النص ولوحة الفتحة الوسطى عشان اللاعب يعدّي */
     /* نفتح فتحتين للمشي على جنب البرج الخشبي (البرج نفسه بيفضل زي الصور) */
     r.traverse(function(o){
@@ -2006,6 +2015,20 @@ function buildClub(){
         const g2=window.__GW&&window.__GW.grp;
         if(g2&&Math.abs(g2.scale.x-1)>1e-6){ g2.scale.set(1,1,1); g2.updateMatrixWorld(true); window.__GUARDFIX=(window.__GUARDFIX||0)+1; }
       }catch(e){}
+      /* الورق اللي بيدخل جوه الكاميرا يتشال من الشاشة عشان ما يغطيهاش */
+      if((gwTick._n=(gwTick._n||0)+1)%5===0){
+        try{
+          const cp=(window.__CAM&&window.__CAM.position)?window.__CAM.position:null;
+          const fol=window.__FOLIAGE||[];
+          if(cp){
+            for(let i=0;i<fol.length;i++){
+              const f=fol[i]; if(!f) continue;
+              const p=f.position; const d2=(p.x-cp.x)*(p.x-cp.x)+(p.y-cp.y)*(p.y-cp.y)+(p.z-cp.z)*(p.z-cp.z);
+              f.visible = d2 > 9.0;
+            }
+          }
+        }catch(e){}
+      }
       if((gwTick._n=(gwTick._n||0)+1)%20===0){
         try{
           const cg=window.__CLUB;
@@ -4484,7 +4507,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20261231z21';
+const BUILD='20261231z22';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
