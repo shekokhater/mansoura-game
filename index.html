@@ -6038,7 +6038,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20270101z41';
+const BUILD='20270101z43';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -7216,7 +7216,7 @@ function camFollow(dt){
   try{ window.__PLAYER=player; window.__CAM=camera; window.__INTRUK=!!inTuk; window.__R=renderer; }catch(e){}
   /* ===== بلوم خفيف على الفوانيس + موشن بلور على السرعات العالية ===== */
   const __PT0=performance.now();
-  if(PERFMODE) renderer.info.reset();
+  if(PERFMODE||window.__STATSEL) renderer.info.reset();
   try{
     if(location.search.indexOf('nocomp')>=0) throw new Error('nocomp');
     if(!window.__COMP){
@@ -7240,6 +7240,7 @@ function camFollow(dt){
     C.composer.render();
   }catch(e){ renderer.render(scene3D,camera); }
   if(PERFMODE){ const RI=renderer.info.render; window.__STAT={calls:RI.calls,tris:RI.triangles,ms:+(performance.now()-__PT0).toFixed(2)}; }
+  if(window.__statsTick){ try{ window.__statsTick(performance.now()-__PT0); }catch(e){} }
 }
 
 function findNearest(){
@@ -7921,13 +7922,79 @@ function boot(){
   if(/nostory/.test(q)) S.flags.seenIntro=true;
   if(/auto/.test(q)){ setTimeout(startGame,300); if(/inside/.test(q)) setTimeout(enterPlace,1200); }
 }
+/* ===== تخفيف اللي بيرمي ظل: التفاصيل الصغيرة والبعيدة مش بترمي ظل ===== */
+(function(){
+  if(location.search.indexOf('noshadowtune')>=0) return;
+  const KEEP=/player|npc|guard|car|tuk|taxi|toktok|wheel|shadow/i;
+  const list=[]; let off=0, kept=0;
+  function init(){
+    list.length=0; off=0; kept=0;
+    street.traverse(function(o){
+      if(!o.isMesh||o.isInstancedMesh) return;
+      if(!o.castShadow) return;
+      let q=o,bad=false;
+      while(q&&q!==street){ if(q.name&&KEEP.test(q.name)){ bad=true; break; } q=q.parent; }
+      if(bad) return;
+      let r=0;
+      try{
+        const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere();
+        const e=o.matrixWorld.elements;
+        const s=Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]));
+        r=g.boundingSphere.radius*s;
+      }catch(e){ return; }
+      if(r<0.55){ o.castShadow=false; off++; return; }   /* تفصيل صغير: مش بيرمي ظل */
+      list.push(o); kept++;
+    });
+    window.__SHADOWTUNE={off:off,kept:kept};
+  }
+  setInterval(function(){
+    try{
+      const p=window.__PLAYER; if(!p||!list.length) return;
+      const px=p.position.x, pz=p.position.z, D2=26*26;
+      for(let i=0;i<list.length;i++){
+        const o=list[i], e=o.matrixWorld.elements;
+        const dx=e[12]-px, dz=e[14]-pz;
+        o.castShadow=(dx*dx+dz*dz)<D2;
+      }
+    }catch(e){}
+  },700);
+  setTimeout(init,3000);
+  setTimeout(init,9000);
+})();
+/* ===== عدّاد أداء على الشاشة: زوّد ?stats في اللينك ===== */
+(function(){
+  if(location.search.indexOf('stats')<0) return;
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;left:10px;top:10px;z-index:99999;background:rgba(0,0,0,0.66);color:#8dff96;font:600 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:7px 10px;border-radius:9px;pointer-events:none;white-space:pre;direction:ltr;text-align:left';
+  d.textContent='stats…';
+  document.body.appendChild(d);
+  window.__STATSEL=d;
+  renderer.info.autoReset=false;
+  let frames=0, t0=performance.now();
+  window.__statsTick=function(ms){
+    frames++;
+    const now=performance.now();
+    if(now-t0>=500){
+      const fps=frames/((now-t0)/1000);
+      const ri=renderer.info.render;
+      d.textContent='FPS '+fps.toFixed(0)+'\ndraw '+ri.calls+'\ntris '+(ri.triangles/1e6).toFixed(2)+'M\nframe '+ms.toFixed(1)+'ms';
+      window.__STAT={fps:+fps.toFixed(1),calls:ri.calls,tris:ri.triangles,ms:+ms.toFixed(2)};
+      frames=0; t0=now;
+    }
+  };
+})();
+
 document.addEventListener('DOMContentLoaded',boot);
 
-/* ===== دمج الميشات الثابتة (تقليل draw calls) ===== */
+/* ===== دمج الميشات الثابتة (تقليل draw calls) =====
+   قواعد: نفس الخامة بالظبط + خلية مكانية 9م + المجموعة 1 (club) والمجموعة 2 (root) بس.
+   مفيش توحيد خامات، مفيش لمس للحراس/العربيات/اللاعب/الأبواب. */
 (function(){
-  if(location.search.indexOf('merge=1')<0) return;   /* opt-in: الدمج بيوسّع الـbounds فالـculling بيبوظ */
-  const EXNAME=/car|cars|tuk|npc|guard|player|mark|arrow|fan|ball|door|hinge|wheel|taxi|toktok|bag|hand|head|body|arm|leg/i;
+  if(location.search.indexOf('merge=1')<0) return;   /* opt-in: الدمج اتقاس وطلع أبطأ */
+  const EXNAME=/car|tuk|npc|guard|player|mark|arrow|fan|ball|door|hinge|wheel|taxi|toktok|bag|hand|head|body|arm|leg/i;
+  const CELL=9;
   let cand=null, snap=null;
+  function topName(o){ let q=o,best=''; while(q&&q!==street){ if(q.name) best=q.name; q=q.parent; } return best; }
   function collect(){
     cand=[]; snap=new Map();
     try{
@@ -7940,6 +8007,8 @@ document.addEventListener('DOMContentLoaded',boot);
         if(m.transparent||m.depthWrite===false||m.blending!==THREE.NormalBlending) return;
         const g=o.geometry; if(!g||!g.attributes||!g.attributes.position) return;
         if(g.attributes.position.count>20000) return;
+        const tn=topName(o);
+        if(tn!=='club'&&tn!=='') return;              /* 1) club و2) root بس */
         let q=o, bad=false;
         while(q&&q!==street){ if(q.name&&EXNAME.test(q.name)){ bad=true; break; } if(q.userData&&q.userData.anim){ bad=true; break; } q=q.parent; }
         if(bad) return;
@@ -7950,47 +8019,26 @@ document.addEventListener('DOMContentLoaded',boot);
   }
   function doMerge(){
     try{
-      const byMat=new Map();
+      const byKey=new Map();
       for(let i=0;i<cand.length;i++){
-        const o=cand[i], s0=snap.get(o);
+        const o=cand[i];
         if(!o.parent) continue;
-        if(!o.matrixWorld.equals(s0)) continue;      /* اتحرك → سيبه */
-        const mm0=o.material;
-        const wx=o.matrixWorld.elements[12], wz=o.matrixWorld.elements[14];
-        const cell=Math.floor(wx/22)+','+Math.floor(wz/22);
-        const k=cell+'#'+mm0.type+'|'+mm0.color.getHexString()+'|'+mm0.roughness+'|'+mm0.metalness+'|'+
-          (mm0.map?mm0.map.uuid:'-')+'|'+(mm0.emissive?mm0.emissive.getHexString():'-')+'|'+
-          (mm0.emissiveIntensity||0)+'|'+(mm0.envMapIntensity||0)+'|'+mm0.side+'|'+
-          (mm0.vertexColors?1:0)+'|'+((mm0.normalMap&&mm0.normalMap.uuid)||'-')+'|'+((mm0.emissiveMap&&mm0.emissiveMap.uuid)||'-');
-        let arr=byMat.get(k); if(!arr){ arr=[]; byMat.set(k,arr); }
+        if(!o.matrixWorld.equals(snap.get(o))) continue;      /* اتحرك → سيبه */
+        const e=o.matrixWorld.elements;
+        const key=o.material.uuid+'#'+Math.floor(e[12]/CELL)+','+Math.floor(e[14]/CELL);
+        let arr=byKey.get(key); if(!arr){ arr=[]; byKey.set(key,arr); }
         arr.push(o);
       }
-      let mergedMeshes=0, removed=0, before=0;
-      byMat.forEach(function(list){
-        if(list.length<3) return;
-        before+=list.length;
-        const mat=list[0].material;
-        const cast=list[0].castShadow;
-        let geos=[], vc=0;
-        function flush(){
-          if(!geos.length) return;
-          let g=null;
-          try{ g=mergeGeometries(geos,false); }catch(e){ window.__MERGEERR=String(e); g=null; }
-          if(g){
-            g.computeBoundingSphere();
-            const mm=new THREE.Mesh(g,mat);
-            mm.castShadow=cast; mm.receiveShadow=true; mm.matrixAutoUpdate=false;
-            street.add(mm); mergedMeshes++;
-          }
-          for(let i=0;i<geos.length;i++){ try{ geos[i].dispose(); }catch(e){} }
-          geos=[]; vc=0;
-        }
+      let mergedInto=0, removed=0, groups=0;
+      byKey.forEach(function(list){
+        if(list.length<2) return;
+        groups++; removed+=list.length;
+        const mat=list[0].material, cast=list[0].castShadow;
+        const geos=[];
         for(let i=0;i<list.length;i++){
-          const o=list[i];
-          let g=null;
+          const o=list[i]; let g=null;
           try{ g=o.geometry.clone(); }catch(e){ continue; }
-          const A=g.attributes;
-          for(const nm in A){ if(nm!=='position'&&nm!=='normal'&&nm!=='uv') g.deleteAttribute(nm); }
+          for(const nm in g.attributes){ if(nm!=='position'&&nm!=='normal'&&nm!=='uv') g.deleteAttribute(nm); }
           if(!g.attributes.normal) g.computeVertexNormals();
           if(!g.attributes.uv){
             const n=g.attributes.position.count;
@@ -8004,16 +8052,22 @@ document.addEventListener('DOMContentLoaded',boot);
           }
           g.clearGroups();
           g.applyMatrix4(o.matrixWorld);
-          vc+=g.attributes.position.count;
           geos.push(g);
-          if(vc>45000) flush();
         }
-        flush();
-        for(let i=0;i<list.length;i++){ const o=list[i]; if(o.parent){ o.parent.remove(o); removed++; } }
+        if(!geos.length) return;
+        let g=null;
+        try{ g=mergeGeometries(geos,false); }catch(e){ window.__MERGEERR=String(e); g=null; }
+        for(let i=0;i<geos.length;i++){ try{ geos[i].dispose(); }catch(e){} }
+        if(!g) return;
+        g.computeBoundingSphere();
+        const mm=new THREE.Mesh(g,mat);
+        mm.castShadow=cast; mm.receiveShadow=true; mm.matrixAutoUpdate=false;
+        street.add(mm); mergedInto++;
+        for(let i=0;i<list.length;i++){ const o=list[i]; if(o.parent) o.parent.remove(o); }
       });
       let meshes=0, insts=0;
       street.traverse(function(o){ if(o.isInstancedMesh) insts++; else if(o.isMesh) meshes++; });
-      window.__MERGE={cand:cand.length,groups:before,mergedInto:mergedMeshes,removed:removed,meshes:meshes,inst:insts};
+      window.__MERGE={cand:cand.length,groups:groups,mergedInto:mergedInto,removed:removed,meshes:meshes,inst:insts};
     }catch(e){ window.__MERGEERR=String(e); }
   }
   setTimeout(collect,4200);
