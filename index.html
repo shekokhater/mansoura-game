@@ -2751,7 +2751,7 @@ function buildClub(){
         else winSpots.push({x:-W/2-0.02,y:y,z:t,ry:-Math.PI/2,h:h,w:w});
       }
     }
-    row('+z',1.3,3.4,1.8,5,15,[-3.2,3.2]);
+    row('+z',1.3,3.4,1.8,5,15,[-5.1,-1.7]);   /* الشباك اللي كان جنب الباب وبيبان جوّه الفتحة اتشال */
     row('+z',5.6,2.9,1.8,5,15,null);
     row('-z',1.3,3.4,1.8,4,11,[-3.1,-0.6]);   /* الشباك اللي كان في محور الباب اتشال: الفتحة بقت على عمق الصالة */
     row('-z',5.6,2.9,1.8,4,11,null);
@@ -6518,7 +6518,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20270101z53';
+const BUILD='20270101z54';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
