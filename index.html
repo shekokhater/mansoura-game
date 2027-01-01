@@ -1984,11 +1984,11 @@ function buildClub(){
     bx(w,0.3,1.0,cream,cx,wallH+0.15,GZ,true);
     addSolid(sp[0],GZ-0.4,sp[1],GZ+0.4);
   });
-  /* البوابة: مجسم حقيقي مبني عندنا (models/club/gate.glb) في نفس مكان البوابة القديمة.
+  /* البوابة: مجسم حقيقي مبني عندنا (./gate.glb) في نفس مكان البوابة القديمة.
      المقياس 0.80 عشان فتحة البرجين (11.95 م في الموديل) تبقى 9.56 م = نفس فتحة اللعبة. */
   const GATE_SCALE=0.80;
   const gateLd=new GLTFLoader(); gateLd.setMeshoptDecoder(MeshoptDecoder);
-  gateLd.load('models/club/gate.glb?b='+BUILD,function(gl){
+  gateLd.load('./gate.glb?b='+BUILD,function(gl){
     const r=gl.scene;
     r.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
     r.scale.setScalar(GATE_SCALE);
@@ -2032,7 +2032,7 @@ function buildClub(){
 
     /* ---- البوابة: نفس ملف gate.glb المعتمد، بحجمها الحقيقي ---- */
     const fl=new GLTFLoader(); fl.setMeshoptDecoder(MeshoptDecoder);
-    if(window.__FRONTGATE===true) fl.load('models/club/gate.glb?b='+BUILD,function(gl){
+    if(window.__FRONTGATE===true) fl.load('./gate.glb?b='+BUILD,function(gl){
       const r=gl.scene;
       r.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
       r.scale.setScalar(FS);
@@ -2053,7 +2053,7 @@ function buildClub(){
 
     /* ---- السور الحجري: وحدات ٤ م على خط الواجهة، شمال البوابة ---- */
     const wl=new GLTFLoader(); wl.setMeshoptDecoder(MeshoptDecoder);
-    wl.load('models/club/club_wall.glb?b='+BUILD,function(gl){
+    wl.load('./club_wall.glb?b='+BUILD,function(gl){
       [9,13,17,21,25].forEach(function(wz){
         const c=gl.scene.clone(true);
         c.position.set(10.5,0,wz); c.rotation.y=Math.PI/2;
@@ -2066,7 +2066,7 @@ function buildClub(){
 
     /* ---- السياج الأسود: من أول الشارع على مدخل المشي جنب البوابة ---- */
     const rl=new GLTFLoader(); rl.setMeshoptDecoder(MeshoptDecoder);
-    rl.load('models/club/club_rail.glb?b='+BUILD,function(gl){
+    rl.load('./club_rail.glb?b='+BUILD,function(gl){
       [8.4,10.8,13.2,15.6,18.0,20.4,22.8,25.2,27.6].forEach(function(rz){
         const c=gl.scene.clone(true);
         c.position.set(9.75,0,rz); c.rotation.y=Math.PI/2;
@@ -2077,7 +2077,7 @@ function buildClub(){
 
     /* ---- مبنى النادي: موديل مبني عندنا، على أرض النادي ورا السور، بيبان من الشارع ---- */
     const cbLd=new GLTFLoader(); cbLd.setMeshoptDecoder(MeshoptDecoder);
-    if(window.__FRONTCLUB===true) cbLd.load('models/club/clubhouse.glb?b='+BUILD,function(gl){
+    if(window.__FRONTCLUB===true) cbLd.load('./clubhouse.glb?b='+BUILD,function(gl){
       const holder=new THREE.Group();
       const mm=gl.scene;
       mm.traverse(function(o){ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=true; } });
@@ -2535,7 +2535,7 @@ function buildClub(){
     function askGuards(){
       if(guardAsked) return; guardAsked=true;
       const gl3=new GLTFLoader(); gl3.setMeshoptDecoder(MeshoptDecoder);
-      gl3.load('models/people/guard_cos.glb?b='+BUILD,function(gl){
+      gl3.load('./guard_cos.glb?b='+BUILD,function(gl){
         const an={};
         (gl.animations||[]).forEach(function(a){ an[a.name]=a; });
         guardProto={scene:gl.scene, anims:an};
@@ -2551,7 +2551,7 @@ function buildClub(){
         }); }catch(e){}
         flatPaintGuard(gl.scene);
         const gl4=new GLTFLoader(); gl4.setMeshoptDecoder(MeshoptDecoder);
-        gl4.load('models/people/security_guard_rigged_light.glb?b='+BUILD,function(g2){
+        gl4.load('./security_guard_rigged_light.glb?b='+BUILD,function(g2){
           const an2={}; (g2.animations||[]).forEach(function(a){ an2[a.name]=a; });
           lightProto={scene:g2.scene, anims:an2};
           try{ g2.scene.traverse(function(o){ if(!o.isMesh||!o.material) return;
@@ -2561,7 +2561,7 @@ function buildClub(){
           }); }catch(e){}
           flatPaintGuard(g2.scene);
           const sl=new GLTFLoader(); sl.setMeshoptDecoder(MeshoptDecoder);
-          sl.load('models/people/shoe.glb?b='+BUILD,function(sg){
+          sl.load('./shoe.glb?b='+BUILD,function(sg){
             shoeProto=sg.scene;
             try{ shoeProto.traverse(function(o){ if(!o.isMesh) return;
               if(o.geometry&&!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
@@ -2592,7 +2592,7 @@ function buildClub(){
 
     /* ---- أعمدة النور السودا: من أول الشارع على خط النادي ---- */
     const pl=new GLTFLoader(); pl.setMeshoptDecoder(MeshoptDecoder);
-    pl.load('models/club/lamp_post.glb?b='+BUILD,function(gl){
+    pl.load('./lamp_post.glb?b='+BUILD,function(gl){
       [8,16,46,54].forEach(function(lz){
         const c=gl.scene.clone(true);
         c.position.set(9.2,0,lz); c.rotation.y=Math.PI/2; c.scale.setScalar(0.82);
@@ -4547,7 +4547,7 @@ function loadPlayerModel(){
   const NEWM = !_OLD;   /* الموديل الجديد من بليندر هو الافتراضي */
   try{ window.__NEWM=NEWM; }catch(e){}
   const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  const _pmUrl='models/people/'+(NEWM?'player_body':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=31'+(window.__PLRETRY?('&r='+Date.now()):'');
+  const _pmUrl='./'+(NEWM?'player_body':(location.search.indexOf('pcartoon')>=0?'player_cartoon':(location.search.indexOf('p2')>=0?'player2':'player')))+'.glb?v=31'+(window.__PLRETRY?('&r='+Date.now()):'');
   try{ window.__PMURL=_pmUrl; }catch(e){}
   ld.load(_pmUrl, function(gl){
     try{
@@ -4804,7 +4804,7 @@ function loadPlayerModel(){
         else{ const a=playerMixer.clipAction(gl.animations[0]); a.play(); }
         /* ---- مشية كوزندرا اللي يوسف بعتها، متعمولة retarget على هيكل اللاعب ---- */
         try{
-          fetch('models/people/cos_walk.json?v=1').then(function(r){ return r.json(); }).then(function(CS){
+          fetch('./cos_walk.json?v=1').then(function(r){ return r.json(); }).then(function(CS){
             try{
               const C=CS.clips&&CS.clips.walk; if(!C||!playerMixer||!o) return;
               const bn={}; o.traverse(function(b){ if(b.isBone) bn[b.name]=b; });
@@ -4842,7 +4842,7 @@ function loadPlayerModel(){
         if(!playerWalk){
           try{
             const wl=new GLTFLoader(); wl.setMeshoptDecoder(MeshoptDecoder);
-            wl.load('models/people/n01.glb', function(g2){
+            wl.load('./n01.glb', function(g2){
               try{
                 window.__N01CLIPS=(g2.animations||[]).map(function(c){return c.name;}).join('|');
                 const wc=(g2.animations||[]).filter(function(c){ return /walk/i.test(c.name||''); })[0];
@@ -5012,7 +5012,7 @@ const shoeWait=[], shoeList=[];
 (function loadShoeProto(){
   try{
     const ld=new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-    ld.load('models/people/stage_carve.glb?v=45', function(gl){
+    ld.load('./stage_carve.glb?v=45', function(gl){
       try{
         SHOE_GLB=gl.scene;
         SHOE_GLB.traverse(function(x){ if(x.isMesh){ x.castShadow=true; x.frustumCulled=false; } });
@@ -5085,7 +5085,7 @@ const SHOE_TINTS=[0xf0f0f0,0x141414,0x6b4a2f,0x3a3a3a,0x8b1e1e,0x1c2a52,0xd8d8d8
 /* ---------- ناس الشارع بموديلات حقيقية ---------- */
 const NPC_FILES=[];
 const NPC_H=[1.72,1.66,1.78,1.60,1.70];
-for(let _ni=1;_ni<=5;_ni++) NPC_FILES.push('models/people/npc_'+_ni+'.glb');
+for(let _ni=1;_ni<=5;_ni++) NPC_FILES.push('./npc_'+_ni+'.glb');
 const npcProtos=[], npcMixers=[];
 function fitHuman(o,target){
   let sk=null; o.traverse(function(x){ if(x.isSkinnedMesh&&!sk) sk=x; });
@@ -6533,7 +6533,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20270101z55';
+const BUILD='20270101z56';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -6897,7 +6897,7 @@ function addNewHead(o, sk){
     if(qs.get('oldhead')==='1') return;
     const HS=parseFloat(qs.get('hs')||'1.04');
     const ld3=new GLTFLoader();
-    ld3.load('models/people/stage_carve.glb?v=45', function(g){
+    ld3.load('./stage_carve.glb?v=45', function(g){
       try{
         const grp=new THREE.Group(); grp.name='__head3';
         g.scene.updateMatrixWorld(true);
