@@ -1,8 +1,22 @@
 /* حياة المنصورة — service worker: كاش مربوط برقم الـBUILD */
-const CACHE='mansoura-20270101z55';
+const CACHE='mansoura-20270101z56';
 const ASSETS=[
 "./",
 "./index.html",
+"./gate.glb",
+"./club_wall.glb",
+"./club_rail.glb",
+"./clubhouse.glb",
+"./lamp_post.glb",
+"./guard_cos.glb",
+"./security_guard_rigged_light.glb",
+"./shoe.glb",
+"./stage_carve.glb",
+"./n01.glb",
+"./player_body.glb",
+"./player_body_tee.glb",
+"./npc_1.glb",
+"./cos_walk.json",
 "./manifest.webmanifest",
 "./fonts.css",
 "./icon-192.png",
