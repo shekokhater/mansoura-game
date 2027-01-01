@@ -6479,7 +6479,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20270101z51';
+const BUILD='20270101z52';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -8293,6 +8293,9 @@ function startGame(){
   try{ const GW=window.__GATEW; if(GW){ const _d=Math.hypot(S.x-GW.x,S.z-GW.z);
         if(_d>70){ S.x=GW.x+2.0; S.z=GW.z-7.0; player.position.set(S.x,0,S.z); yaw=Math.PI; } } }catch(e){}
   tuk.position.set(S.x+1.5,0,S.z+0.6); tuk.rotation.y=0;
+  /* لو اللاعب محفوظ جوّه الجامع، التوك توك مايتحطش جوّه الصالة — ينزل قدّام الباب */
+  try{ const tp=tuk.position;
+    if(tp.x>-36&&tp.x<-12&&tp.z>306&&tp.z<326){ tp.set(-9.5,0,320.5); tuk.rotation.y=Math.PI*0.5; } }catch(e){}
   camera.position.set(S.x,3,S.z-5.6);
   inTuk=false; tukSpeed=0; yaw=0.52;
   try{ player.position.set(S.x,0,S.z); player.rotation.set(0,0,0); player.scale.setScalar(1); player.visible=true;
