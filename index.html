@@ -6038,7 +6038,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20270101z44';
+const BUILD='20270101z45';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -7990,7 +7990,7 @@ document.addEventListener('DOMContentLoaded',boot);
    قواعد: نفس الخامة بالظبط + خلية مكانية 9م + المجموعة 1 (club) والمجموعة 2 (root) بس.
    مفيش توحيد خامات، مفيش لمس للحراس/العربيات/اللاعب/الأبواب. */
 (function(){
-  if(location.search.indexOf('nomerge')>=0) return;   /* شغال افتراضيًا — ?nomerge للمقارنة */
+  if(location.search.indexOf('merge=1')<0) return;   /* مقفول: بيوفر في كادر وبيزوّد في كادر تاني */
   const EXNAME=/car|tuk|npc|guard|player|mark|arrow|fan|ball|door|hinge|wheel|taxi|toktok|bag|hand|head|body|arm|leg/i;
   const CELL=6, MAXCHUNK=12;
   let cand=null, snap=null;
