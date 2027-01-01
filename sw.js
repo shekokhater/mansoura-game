@@ -42,7 +42,6 @@ const ASSETS=[
 "./colormap.png",
 "./compact-cargo-van.glb",
 "./compact-pickup-truck.glb",
-"./delivery.glb",
 "./e22ccf4f-e273-4ef8-9236-760829105617.glb",
 "./egyptian-microbus.glb",
 "./f5ed50d1-1317-4c50-befc-cda0380a6c9c.glb",
@@ -51,15 +50,7 @@ const ASSETS=[
 "./indian-auto-rickshaw.glb",
 "./meshopt_decoder.module.js",
 "./realistic-modern-car.glb",
-"./sedan-sports.glb",
-"./sedan.glb",
-"./suv.glb",
-"./taxi.glb",
 "./three.module.js",
-"./truck-flat.glb",
-"./truck.glb",
-"./van.glb",
-"./wheel-default.glb",
 "./white-crossover-suv.glb",
 "./white-taxi-sedan.glb"
 ];
