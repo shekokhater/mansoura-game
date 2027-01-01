@@ -6314,9 +6314,15 @@ function buildMashaya(){
 
   /* ---- props: palms, benches, lamps, bins, kiosks, boats ---- */
   const PALM_END=Z0+LEN-6;
-  for(let z=Z0+8;z<PALM_END;z+=15){ const _pz=z; G.add(mashAdd('palm',XW-0.75,LOW,z,Math.random()*6.28));
+  /* أي حاجة من المشاية بتقع جوه حدود ملعب النادي تتشال (النخل/المقاعد/النور) */
+  const _PB=[12,283,42,341];
+  function _inPitch(o){ try{ o.updateMatrixWorld(true); const v=new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+    return (v.x>_PB[0]&&v.x<_PB[2]&&v.z>_PB[1]&&v.z<_PB[3]); }catch(e){ return false; } }
+  window.__PITCHSKIP=0;
+  for(let z=Z0+8;z<PALM_END;z+=15){ const _pz=z; const _po=mashAdd('palm',XW-0.75,LOW,z,Math.random()*6.28);
+    if(_inPitch(_po)){ window.__PITCHSKIP++; _po.visible=false; } else G.add(_po);
     /* نور من تحت على النخل — كشاف ضيق من قعدة الشجرة لفوق، بيشتغل بالليل بس */
-    if(((z-Z0)/15|0)%4===0){
+    if(!_inPitch(_po) && ((z-Z0)/15|0)%4===0){
       try{
         const up=new THREE.SpotLight(0xffd2a0,0,16,0.55,0.85,1.3);
         up.position.set(XW-0.95,LOW+0.30,_pz); up.target.position.set(XW-0.75,LOW+7.2,_pz);
@@ -6324,9 +6330,9 @@ function buildMashaya(){
       }catch(e){}
     }
   }
-  for(let z=Z0+16;z<PALM_END;z+=23)  G.add(mashAdd('bench',XW-2.55,LOW,z,-Math.PI/2));
-  for(let z=Z0+12;z<PALM_END;z+=27)  G.add(mashAdd('lamp',XW-3.9,LOW,z,0));
-  for(let z=Z0+30;z<PALM_END;z+=41)  G.add(mashAdd('bin',XW-3.2,LOW,z,0));
+  for(let z=Z0+16;z<PALM_END;z+=23){ const _o=mashAdd('bench',XW-2.55,LOW,z,-Math.PI/2); if(_inPitch(_o)){ window.__PITCHSKIP++; _o.visible=false; } else G.add(_o); }
+  for(let z=Z0+12;z<PALM_END;z+=27){ const _o=mashAdd('lamp',XW-3.9,LOW,z,0); if(_inPitch(_o)){ window.__PITCHSKIP++; _o.visible=false; } else G.add(_o); }
+  for(let z=Z0+30;z<PALM_END;z+=41){ const _o=mashAdd('bin',XW-3.2,LOW,z,0); if(_inPitch(_o)){ window.__PITCHSKIP++; _o.visible=false; } else G.add(_o); }
   [72,214].forEach(function(kz){ G.add(mashAdd('kiosk',XR+2.5,LOW,kz,Math.PI/2)); });
   [[24,108,0.35],[26.5,124,-0.2],[30,236,0.5],[22,262,-0.4]].forEach(function(b){
     G.add(mashAdd(b[1]>200?'boat2':'boat',b[0],WAT+0.15,b[1],b[2]));
@@ -6374,7 +6380,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20270101z48';
+const BUILD='20270101z49';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
