@@ -1860,7 +1860,7 @@ function buildClub(){
   const leaf=std({color:0x2c5f30,roughness:1,flatShading:true});
   const leaf2=std({color:0x3d7a3a,roughness:1,flatShading:true});
   const steel=std({color:0xd8dde3,roughness:0.4,metalness:0.6});
-  const barkM=std({map:tx('bark',2,2),color:0x6a5238,roughness:0.95});
+  const barkM=std({map:tx('bark',2,2),color:0x87673f,roughness:0.92,emissive:0x1a1209,emissiveIntensity:0.75,envMapIntensity:0.45});
   const W=0;
 
   function bx(w,h,d,m,x,y,z,cast){
@@ -3073,6 +3073,43 @@ function buildClub(){
       const ac=new THREE.Mesh(new THREE.BoxGeometry(0.86,0.62,0.5),new THREE.MeshStandardMaterial({color:0xd8d4cb,roughness:0.7,metalness:0.2}));
       ac.position.set(ex+4.6+i*1.15,2.5,ez+6.05); G.add(ac);
     }
+    /* تفاصيل حيطة الملحق اللي على يمين المدخل: كسوة حجر، شرائط، شبابيك مقوّسة، فانوس، وظل تلامس */
+    try{
+      const az=ez+6.06;
+      const glassDark=new THREE.MeshStandardMaterial({color:0x1d2a2b,roughness:0.35,metalness:0.35,envMapIntensity:0.6});
+      [-1.9,1.0].forEach(function(dx,i){
+        const fr=new THREE.Mesh(archFrameGeo(1.16,1.95,0.17,0.13),MAT.wood);
+        fr.position.set(ex+6.6+dx,1.35,az); fr.castShadow=true; G.add(fr);
+        const gl=new THREE.Mesh(new THREE.ShapeGeometry(archPath(THREE.Shape,1.0,1.8,0),12),glassDark);
+        gl.position.set(ex+6.6+dx,1.42,az-0.04); G.add(gl);
+        const sil=new THREE.Mesh(new THREE.BoxGeometry(1.34,0.09,0.26),MAT.stone);
+        sil.position.set(ex+6.6+dx,1.30,az+0.04); G.add(sil);
+      });
+      /* شريط أفقي (string course) + كسوة سفلية */
+      const band=new THREE.Mesh(new THREE.BoxGeometry(6.24,0.14,0.10),MAT.stone);
+      band.position.set(ex+6.6,2.62,az+0.03); G.add(band);
+      const base=new THREE.Mesh(new THREE.BoxGeometry(6.24,0.42,0.09),MAT.stoneDark);
+      base.position.set(ex+6.6,0.21,az+0.03); base.receiveShadow=true; G.add(base);
+      /* ظل تلامس أسفل الحيطة */
+      const aoCv=document.createElement('canvas'); aoCv.width=64; aoCv.height=64;
+      const ax=aoCv.getContext('2d'); const ag=ax.createLinearGradient(0,0,0,64);
+      ag.addColorStop(0,'rgba(0,0,0,0)'); ag.addColorStop(1,'rgba(0,0,0,0.55)');
+      ax.fillStyle=ag; ax.fillRect(0,0,64,64);
+      const aoT2=new THREE.CanvasTexture(aoCv); aoT2.colorSpace=THREE.SRGBColorSpace;
+      const aoP=new THREE.Mesh(new THREE.PlaneGeometry(6.2,1.1),
+        new THREE.MeshBasicMaterial({map:aoT2,transparent:true,depthWrite:false}));
+      aoP.position.set(ex+6.6,0.55,az+0.045); G.add(aoP);
+      /* فانوس على الحيطة */
+      const lampArm=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.42,8),MAT.metal);
+      lampArm.rotation.x=Math.PI/2; lampArm.position.set(ex+6.6,2.95,az+0.21); G.add(lampArm);
+      const lampBody=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.19,0.34,10),MAT.metal);
+      lampBody.position.set(ex+6.6,2.86,az+0.40); G.add(lampBody);
+      const lampGlass=new THREE.Mesh(new THREE.CylinderGeometry(0.10,0.15,0.26,10),
+        new THREE.MeshStandardMaterial({color:0xffe3b4,emissive:0xffbe74,emissiveIntensity:1.4,roughness:0.3}));
+      lampGlass.position.set(ex+6.6,2.85,az+0.40); G.add(lampGlass);
+      const lampLight=new THREE.PointLight(0xffc98a,5.0,7.5,1.8);
+      lampLight.position.set(ex+6.6,2.8,az+0.75); G.add(lampLight);
+    }catch(e){ window.__ANNEXERR=String(e); }
     /* صحن حجر فاتح حوالين الجامع */
     const plinth=new THREE.Mesh(new THREE.BoxGeometry(W+5,0.35,D+5),MAT.stone);
     plinth.position.y=0.17; plinth.receiveShadow=true; G.add(plinth);
@@ -3523,6 +3560,20 @@ function buildClub(){
       const inLight=new THREE.PointLight(0xffcf8f,5.0,28,1.6);
       inLight.position.set(0,-0.35,0); ch.add(inLight);
       window.__MLIGHT_IN=inLight;
+      /* نور المدخل من جوّه: يخلي اللي بيبان من الفتحة أرضية منوّرة مش شباك غامق */
+      [{y:3.5,z:ez-2.4,i:11,d:12},{y:2.1,z:ez-5.6,i:8,d:11}].forEach(function(L){
+        const pl=new THREE.PointLight(0xffd9a6,L.i,L.d,1.7);
+        pl.position.set(ex*0.92,L.y,L.z); G.add(pl);
+        (window.__MOSQUELIGHTS=window.__MOSQUELIGHTS||[]).push(pl);
+      });
+      const poolTex=mTex(128,128,function(x,w,h){
+        const g=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+        g.addColorStop(0,'rgba(255,216,154,0.50)'); g.addColorStop(0.45,'rgba(255,198,126,0.20)'); g.addColorStop(1,'rgba(255,190,110,0)');
+        x.fillStyle=g; x.fillRect(0,0,w,h);
+      });
+      const doorPool=new THREE.Mesh(new THREE.PlaneGeometry(5.0,3.6),
+        new THREE.MeshBasicMaterial({map:poolTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+      doorPool.rotation.x=-Math.PI/2; doorPool.position.set(ex,fy+0.014,ez-1.7); G.add(doorPool);
       /* --- bloom خفيف حوالين النجفة (بدون composer) --- */
       const glowTex=mTex(128,128,function(x,w,h){
         const g=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
@@ -3570,20 +3621,50 @@ function buildClub(){
       winSun.shadow.bias=-0.0009; winSun.shadow.normalBias=0.03;
       G.add(winSun); G.add(winSun.target);
       window.__WINSUN=winSun;
-      /* --- كراسي بلاستيك أحمر جانب العمدان --- */
-      const chairMat=new THREE.MeshStandardMaterial({color:0xc0392b,roughness:0.6});
-      const chairGeo=new THREE.BoxGeometry(0.42,0.46,0.42);
-      const backGeo=new THREE.BoxGeometry(0.42,0.5,0.06);
-      const chN=16, chairs=new THREE.InstancedMesh(chairGeo,chairMat,chN), cbacks=new THREE.InstancedMesh(backGeo,chairMat,chN);
+      /* --- كراسي الجامع: موديل حقيقي (مقعد مقوّس + ظهر منحني + ٤ رجل خشب) بدل مكعبات --- */
+      const chairWood=new THREE.MeshStandardMaterial({color:0x6a4529,roughness:0.72,metalness:0.06,envMapIntensity:0.35});
+      const chairFab=new THREE.MeshStandardMaterial({color:0x8d2f27,roughness:0.93,metalness:0.0,envMapIntensity:0.18});
+      function rrectShape(w,h,r){
+        const sp=new THREE.Shape(); const x0=-w/2, y0=-h/2;
+        sp.moveTo(x0+r,y0);
+        sp.lineTo(x0+w-r,y0); sp.quadraticCurveTo(x0+w,y0,x0+w,y0+r);
+        sp.lineTo(x0+w,y0+h-r); sp.quadraticCurveTo(x0+w,y0+h,x0+w-r,y0+h);
+        sp.lineTo(x0+r,y0+h); sp.quadraticCurveTo(x0,y0+h,x0,y0+h-r);
+        sp.lineTo(x0,y0+r); sp.quadraticCurveTo(x0,y0,x0+r,y0);
+        return sp;
+      }
+      const seatGeo=new THREE.ExtrudeGeometry(rrectShape(0.46,0.44,0.09),
+        {depth:0.055,bevelEnabled:true,bevelSize:0.012,bevelThickness:0.012,bevelSegments:2,curveSegments:6});
+      seatGeo.rotateX(-Math.PI/2);
+      const backGeo2=new THREE.CylinderGeometry(0.30,0.32,0.46,16,1,true,-0.66,1.32);
+      backGeo2.translate(0,0.70,-0.20);
+      const legGeo=(function(){
+        const parts=[];
+        [[-0.18,-0.17],[0.18,-0.17],[-0.18,0.17],[0.18,0.17]].forEach(function(pp){
+          const lg=new THREE.CylinderGeometry(0.016,0.026,0.44,8);
+          lg.translate(pp[0],0.22,pp[1]); parts.push(lg);
+        });
+        const rail=new THREE.CylinderGeometry(0.014,0.014,0.36,6);
+        rail.rotateZ(Math.PI/2); rail.translate(0,0.16,-0.17); parts.push(rail);
+        const rail2=rail.clone(); rail2.translate(0,0,0.34); parts.push(rail2);
+        return mergeGeometries(parts);
+      })();
+      const chN=16;
+      const chairs=new THREE.InstancedMesh(seatGeo,chairFab,chN);
+      const cbacks=new THREE.InstancedMesh(backGeo2,chairFab,chN);
+      const clegs=new THREE.InstancedMesh(legGeo,chairWood,chN);
       for(let i=0;i<chN;i++){
         const side=(i<chN/2)?-1:1, k=i%(chN/2);
         const px0=side*(iw/2-galW-1.0), pz0=-id/2+1.6+k*0.95;
-        AQ.identity();
-        AV.set(px0,fy+0.23,pz0); AM.compose(AV,AQ,AS); chairs.setMatrixAt(i,AM);
-        AV.set(px0+side*0.21,fy+0.50,pz0); AM.compose(AV,AQ,AS); cbacks.setMatrixAt(i,AM);
+        AQ.identity(); AS.set(1,1,1);
+        AV.set(px0,fy+0.44,pz0); AM.compose(AV,AQ,AS); chairs.setMatrixAt(i,AM);
+        AV.set(px0,fy+0.0 ,pz0); AM.compose(AV,AQ,AS); cbacks.setMatrixAt(i,AM);
+        AV.set(px0,fy+0.0 ,pz0); AM.compose(AV,AQ,AS); clegs.setMatrixAt(i,AM);
       }
-      chairs.instanceMatrix.needsUpdate=true; cbacks.instanceMatrix.needsUpdate=true;
-      chairs.frustumCulled=cbacks.frustumCulled=false; G.add(chairs); G.add(cbacks);
+      chairs.instanceMatrix.needsUpdate=true; cbacks.instanceMatrix.needsUpdate=true; clegs.instanceMatrix.needsUpdate=true;
+      chairs.frustumCulled=cbacks.frustumCulled=clegs.frustumCulled=false;
+      chairs.castShadow=cbacks.castShadow=clegs.castShadow=true;
+      G.add(chairs); G.add(cbacks); G.add(clegs);
       /* --- AO ناعم تحت الكراسي — يخليهم قاعدين على الأرض مش طايرين --- */
       try{
         const aoCv=document.createElement('canvas'); aoCv.width=aoCv.height=128;
@@ -6398,7 +6479,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20270101z50';
+const BUILD='20270101z51';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
