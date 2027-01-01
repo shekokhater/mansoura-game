@@ -2691,8 +2691,28 @@ function buildClub(){
   function buildMosque(cx,cz){
     const G=new THREE.Group(); G.name='mosque'; G.position.set(cx,0,cz);
     const W=19, D=14, H=8.6;                 /* عرض، عمق، ارتفاع الجسم */
-    const body=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),MAT.stone);
-    body.position.y=H/2; body.castShadow=true; body.receiveShadow=true; G.add(body);
+    /* الباب: نفس أرقام بوابة المدخل اللي تحت — لازم يفضلوا متطابقين */
+    const DEX=-3.4, DOW=2.66, DOH=4.42, WT=0.42;
+    /* جسم الجامع: حوائط حقيقية بفتحة باب مفتوحة على الآخر (مش صندوق مصمت) */
+    (function(){
+      function wall(w,h,d,x,y,z){
+        const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),MAT.stone);
+        m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; G.add(m); return m;
+      }
+      const zf=D/2-WT/2, zb=-D/2+WT/2;
+      const xL=-W/2, xR=W/2, a1=DEX-DOW/2, a2=DEX+DOW/2;
+      wall(a1-xL, H, WT, (xL+a1)/2, H/2, zf);            /* شمال الباب */
+      wall(xR-a2, H, WT, (a2+xR)/2, H/2, zf);            /* يمين الباب */
+      wall(DOW, H-DOH, WT, DEX, DOH+(H-DOH)/2, zf);      /* العتب فوق الفتحة */
+      wall(W, H, WT, 0, H/2, zb);                        /* الخلفي */
+      wall(WT, H, D-WT*2, -W/2+WT/2, H/2, 0);            /* الجانبين */
+      wall(WT, H, D-WT*2,  W/2-WT/2, H/2, 0);
+      /* السقف: مكان وش الصندوق القديم العلوي بالظبط */
+      wall(W, 0.30, D, 0, H-0.15, 0);
+      /* عتب الدخول بنفس مستوى سجادة الجامع */
+      const sill=new THREE.Mesh(new THREE.BoxGeometry(DOW,0.36,WT+0.08),MAT.stone);
+      sill.position.set(DEX,0.18,zf); sill.receiveShadow=true; G.add(sill);
+    })();
     /* كورنيش بارز على حوامل في نص الدور الأول وفوق */
     /* الكرنيش حلقة مش صندوق مقفول: الصندوق كان بيقفل سقف الصالة من جوه */
     function ringBox(w,d,h,t,y,mat){
@@ -2938,9 +2958,9 @@ function buildClub(){
     const cres=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.06,8,22,Math.PI*1.45),MAT.bronze);
     cres.position.set(0,domeBase+DH+2.05,0); cres.rotation.z=Math.PI*0.35; G.add(cres);
     /* مدخل جانبي على الواجهة الأمامية: بافيليون قوس مدبب + سلم + درابزين + مصعد زجاجي */
-    const ez=D/2, ex=-3.4;
+    const ez=D/2, ex=DEX;
     /* ===== بوابة المدخل: إطار حجري بفتحة حقيقية (مش صندوق مصمت) ===== */
-    const OW=2.66, OH=4.42, PW=5.6, PH=7.2, PD=1.5, PZ=ez+0.45;
+    const OW=DOW, OH=DOH, PW=5.6, PH=7.2, PD=1.5, PZ=ez+0.45;
     /* يمين وشمال الإطار */
     [-1,1].forEach(function(sg){
       const side=new THREE.Mesh(new THREE.BoxGeometry((PW-OW)/2,PH,PD),MAT.stoneDark);
@@ -2949,16 +2969,13 @@ function buildClub(){
     /* العتب العلوي */
     const head=new THREE.Mesh(new THREE.BoxGeometry(OW,PH-OH,PD),MAT.stoneDark);
     head.position.set(ex,OH+(PH-OH)/2,PZ); head.castShadow=true; G.add(head);
-    /* جوف الباب: بيدي عمق حقيقي ورا الفتحة */
-    const recess=new THREE.Mesh(new THREE.BoxGeometry(OW-0.04,OH,1.5),
-      new THREE.MeshStandardMaterial({color:0x2a1d13,roughness:0.95,side:THREE.BackSide}));
-    recess.position.set(ex,OH/2,PZ-0.02); G.add(recess);
+    /* جوف الباب القديم (صندوق مقفول) اتشال: كان هو اللي بيقفل الفتحة وبيبان حيطة سادة */
     /* حلق خشب حوالين الفتحة */
     const portArch=new THREE.Mesh(archFrameGeo(3.15,4.75,0.26,0.22),MAT.wood);
     portArch.position.set(ex,0.02,ez+1.18); portArch.castShadow=true; G.add(portArch);
     /* ضوء دافي جوّه الفتحة (بانل في آخر الجوف) */
     const doorGlow=new THREE.Mesh(new THREE.PlaneGeometry(2.3,3.8),new THREE.MeshBasicMaterial({color:0xffe2b0,transparent:true,opacity:0.14,toneMapped:false,side:THREE.DoubleSide}));
-    doorGlow.position.set(ex,1.95,ez+0.06); G.add(doorGlow);
+    doorGlow.position.set(ex,1.95,ez+0.06); doorGlow.visible=false; G.add(doorGlow);
     /* مصراعين خشب مفتوحين على الداخل */
     [-1,1].forEach(function(sg){
       const hinge=new THREE.Group();
@@ -2978,10 +2995,7 @@ function buildClub(){
     /* ===== مدخل واضح: يافطة + فانوسين + بركة نور + سهم بيشد العين ===== */
     try{
       /* فتحة الباب منوّرة من جوه (شكل قوس مش مستطيل) */
-      doorGlow.material.opacity=0.50;
-      const innerGlow=new THREE.Mesh(new THREE.ShapeGeometry(archPath(THREE.Shape,2.35,3.95,0),14),
-        new THREE.MeshBasicMaterial({color:0xffcf8e,transparent:true,opacity:0.42,toneMapped:false,side:THREE.DoubleSide}));
-      innerGlow.position.set(ex,0.06,ez+0.10); G.add(innerGlow);
+      /* بانل النور الوهمي اللي كان قافل الفتحة اتشال — الفتحة بقت مفتوحة على الصالة */
       /* يافطة «الجامع» فوق القوس */
       const scv=document.createElement('canvas'); scv.width=512; scv.height=160;
       const sx2=scv.getContext('2d');
@@ -3062,6 +3076,10 @@ function buildClub(){
     /* صحن حجر فاتح حوالين الجامع */
     const plinth=new THREE.Mesh(new THREE.BoxGeometry(W+5,0.35,D+5),MAT.stone);
     plinth.position.y=0.17; plinth.receiveShadow=true; G.add(plinth);
+    /* أرضية الجامع أعلى من الشارع: بنرفع اللاعب عليها بدل ما يغرق في السجادة */
+    window.__FLOORS=window.__FLOORS||[];
+    window.__FLOORS.push({x1:cx-(W+5)/2,x2:cx+(W+5)/2,z1:cz-(D+5)/2,z2:cz+(D+5)/2,y:0.345});
+    window.__FLOORS.push({x1:cx-W/2+0.25,x2:cx+W/2-0.25,z1:cz-D/2+0.25,z2:cz+D/2-0.25,y:0.365});
     /* ================= الداخل: سجادة، عمدان، دور فوقاني، قبة من جوه، نجفة ================= */
     try{
       const fy=0.36, iw=W-2.6, id=D-2.6, wallH=H-0.2;
@@ -6380,7 +6398,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20270101z49';
+const BUILD='20270101z50';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -7477,7 +7495,11 @@ function loopBody(ts){
         if(blockedAt(nx,nz)) nz=player.position.z;
         player.position.x=nx; player.position.z=nz;
       }
-      player.position.y=(!S.inside&&player.position.z<272&&Math.abs(player.position.x)>4.45&&player.position.x>-9.0)?0.16:0;
+      let gy=(!S.inside&&player.position.z<272&&Math.abs(player.position.x)>4.45&&player.position.x>-9.0)?0.16:0;
+      if(window.__FLOORS){ const FL=window.__FLOORS;
+        for(let fi=0;fi<FL.length;fi++){ const f=FL[fi];
+          if(player.position.x>f.x1&&player.position.x<f.x2&&player.position.z>f.z1&&player.position.z<f.z2&&f.y>gy) gy=f.y; } }
+      player.position.y+=(gy-player.position.y)*Math.min(1,dt*9);
       const target=Math.atan2(dx,dz);
       let d=target-player.rotation.y; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2;
       player.rotation.y+=d*Math.min(1,dt*12);
