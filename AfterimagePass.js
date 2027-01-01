@@ -7,7 +7,7 @@ import {
 	WebGLRenderTarget
 } from 'three';
 import { Pass, FullScreenQuad } from './Pass.js';
-import { AfterimageShader } from '../shaders/AfterimageShader.js';
+import { AfterimageShader } from './AfterimageShader.js';
 
 class AfterimagePass extends Pass {
 
