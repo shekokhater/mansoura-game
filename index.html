@@ -6038,7 +6038,7 @@ let pArmL=null,pArmR=null,pForeL=null,pForeR=null,pArmL0=null,pArmR0=null,pForeL
 let pUpL=null,pUpR=null,pKnL=null,pKnR=null,pUpL0=null,pUpR0=null,pKnL0=null,pKnR0=null,pHips=null,pHipsY=0;
 let procPhase=0, procAmp=0;
 /* بصمة البيلد: بتتغير مع كل نشر — كل أصل بيتحمّل برابط جديد فمافيش نسخة قديمة متخزنة */
-const BUILD='20270101z43';
+const BUILD='20270101z44';
 (function(){
   try{
     const F=THREE.FileLoader.prototype, I=THREE.ImageLoader.prototype;
@@ -7990,9 +7990,9 @@ document.addEventListener('DOMContentLoaded',boot);
    قواعد: نفس الخامة بالظبط + خلية مكانية 9م + المجموعة 1 (club) والمجموعة 2 (root) بس.
    مفيش توحيد خامات، مفيش لمس للحراس/العربيات/اللاعب/الأبواب. */
 (function(){
-  if(location.search.indexOf('merge=1')<0) return;   /* opt-in: الدمج اتقاس وطلع أبطأ */
+  if(location.search.indexOf('nomerge')>=0) return;   /* شغال افتراضيًا — ?nomerge للمقارنة */
   const EXNAME=/car|tuk|npc|guard|player|mark|arrow|fan|ball|door|hinge|wheel|taxi|toktok|bag|hand|head|body|arm|leg/i;
-  const CELL=9;
+  const CELL=6, MAXCHUNK=12;
   let cand=null, snap=null;
   function topName(o){ let q=o,best=''; while(q&&q!==street){ if(q.name) best=q.name; q=q.parent; } return best; }
   function collect(){
@@ -8017,8 +8017,47 @@ document.addEventListener('DOMContentLoaded',boot);
       });
     }catch(e){ window.__MERGEERR=String(e); }
   }
+  /* توحيد الخامات المتطابقة بالظبط (club و root بس) — نفس التكستشر واللون والخشونة */
+  function canonKey(m){
+    if(!m||!m.isMeshStandardMaterial) return null;
+    if(m.transparent||m.opacity!==1||(m.alphaTest||0)>0||m.wireframe) return null;
+    return [m.type,m.color.getHexString(),+m.roughness.toFixed(3),+m.metalness.toFixed(3),
+      m.map?m.map.uuid:'-', m.normalMap?m.normalMap.uuid:'-',
+      m.emissive.getHexString(), +m.emissiveIntensity.toFixed(3), m.emissiveMap?m.emissiveMap.uuid:'-',
+      m.aoMap?m.aoMap.uuid:'-', m.roughnessMap?m.roughnessMap.uuid:'-', m.metalnessMap?m.metalnessMap.uuid:'-',
+      +(m.envMapIntensity===undefined?1:m.envMapIntensity).toFixed(3),
+      m.side, m.flatShading?1:0, m.vertexColors?1:0].join('|');
+  }
+  function canonLocked(){
+    const set=new Set();
+    try{
+      Object.keys(window).forEach(function(k){
+        if(k.indexOf('__')!==0) return;
+        if(k==='__ENVMATS') return;   /* سجل خامات للـenv فقط — آمن */
+        const v=window[k];
+        if(!v) return;
+        if(v.isMaterial&&v.uuid) set.add(v.uuid);
+        else if(Array.isArray(v)) v.forEach(function(x){ if(x&&x.isMaterial&&x.uuid) set.add(x.uuid); });
+      });
+    }catch(e){}
+    return set;
+  }
+  function unifyMaterials(){
+    const locked=canonLocked(), canon=new Map();
+    let subs=0, groups=0;
+    for(let i=0;i<cand.length;i++){
+      const o=cand[i], m=o.material;
+      if(!m||locked.has(m.uuid)) continue;
+      const k=canonKey(m); if(!k) continue;
+      const c=canon.get(k);
+      if(c){ if(c!==m){ o.material=c; subs++; } }
+      else { canon.set(k,m); groups++; }
+    }
+    window.__UNIFY={subs:subs,groups:groups,locked:locked.size};
+  }
   function doMerge(){
     try{
+      unifyMaterials();
       const byKey=new Map();
       for(let i=0;i<cand.length;i++){
         const o=cand[i];
@@ -8030,7 +8069,12 @@ document.addEventListener('DOMContentLoaded',boot);
         arr.push(o);
       }
       let mergedInto=0, removed=0, groups=0;
+      const slices=[];
       byKey.forEach(function(list){
+        if(list.length<2) return;
+        for(let i=0;i<list.length;i+=MAXCHUNK) slices.push(list.slice(i,i+MAXCHUNK));
+      });
+      slices.forEach(function(list){
         if(list.length<2) return;
         groups++; removed+=list.length;
         const mat=list[0].material, cast=list[0].castShadow;
